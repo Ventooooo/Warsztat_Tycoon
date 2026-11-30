@@ -169,6 +169,30 @@ body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:trans
 ol.gd{padding-left:20px;margin:8px 0 12px}ol.gd li{margin:6px 0;line-height:1.3}
 @media (max-width:420px){.dyg{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.flash{animation:none}}
+
+/* ===== v37: dziennik zmian, praca w tle ===== */
+.clgl{max-height:56vh;overflow:auto;margin:8px -4px 0;padding:0 4px}
+.clg{margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff08}
+.clg.new{border-color:var(--cy);box-shadow:0 0 18px #00e5ff22}
+.clg .ct{font-weight:700;margin:4px 0}
+.clg ul{margin:4px 0 0;padding-left:18px;color:var(--mut)}
+.clg li{margin:5px 0;line-height:1.3}
+.nw{color:var(--cy)}
+.bgs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+.bgs div{background:#ffffff0c;border-radius:10px;padding:8px 10px}
+.bgs span{display:block;font-size:14px;color:var(--mut)}
+.bgs b{font-size:22px}
+@media (max-width:420px){.bgs{grid-template-columns:1fr}}
+/* 5–8 stanowisk na wąskim ekranie: dwie kolumny zamiast jednej długiej listy */
+@media (max-width:640px){
+ .stl8{gap:10px}
+ .stl8 .st{flex:1 1 calc(50% - 5px)!important;min-width:0;min-height:150px;padding:8px;gap:6px;border-width:3px}
+ .stl8 .st .row{flex-wrap:wrap;gap:2px 6px}
+ .stl8 .st .tag{font-size:11px;padding:2px 6px}
+ .stl8 .st .m{font-size:12px;line-height:1.25}
+ .stl8 .st b{font-size:14px}
+ .stl8 .st .o{font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -177,6 +201,7 @@ ol.gd{padding-left:20px;margin:8px 0 12px}ol.gd li{margin:6px 0;line-height:1.3}
   <button class="pri" onclick="newGame()">▶ Nowa gra</button>
   <button class="cy" id="cont" onclick="cont()">⟳ Kontynuuj</button>
   <button onclick="help()">❓ Jak grać</button>
+  <button onclick="__log.all()">📰 Co nowego</button>
   <button onclick="toggleMute(this)">🔊 Dźwięk: wł.</button>
 </div>
 <div id="game">
@@ -340,9 +365,9 @@ function tick(silent){const n=now(),ev=[];let ch=0;
   for(let i=0;i<c;i++){const r=150*S.up.bays+S.staff.reduce((a,w)=>a+w.wage,0)+tunW();S.cash-=r;let m='📅 Dzień '+(S.day-c+1+i)+': koszty '+fmt(r),x=Math.random();if(x<.12){S.cash-=300;m+=' · 🚔 mandat 300 zł'}else if(x<.24){S.cash+=800;m+=' · 🎁 promocja +800 zł'}else if(x<.34){S.rep+=5;m+=' · 📸 influencer +5 rep.'}else if(x<.4){S.cash-=400;m+=' · 🔧 awaria -400 zł'}ev.push(m)}}
  S.t=n;if(ev.length||ch){if(!silent)ev.slice(-3).forEach(toast);if(ev.length)beep(660,.1,'sine');render()}return ev}
 function upd(){document.querySelectorAll('[data-end]').forEach(e=>{e.textContent=mmss((e.dataset.end-now())/1000)});document.querySelectorAll('[data-s]').forEach(e=>{const p=Math.max(0,Math.min(1,(now()-e.dataset.s)/(e.dataset.e-e.dataset.s)));if(e.dataset.w)e.setAttribute('width',e.dataset.w*p);else e.style.width=p*100+'%'})}
-function start(){$('#menu').style.display='none';$('#game').style.display='block';migrate();const away=now()-S.t,ev=tick(true);
- if(away>60000&&ev.length)modal(`<h3>Podczas Twojej nieobecności</h3><p class="m">Minęło ${awayT(away)}</p><div style="max-height:260px;overflow:auto">${ev.slice(-14).map(e=>`<div>${e}</div>`).join('')}</div><button class="pri" style="margin-top:12px" onclick="closeModal()">Super!</button>`);
- render();if(!window._iv){let k=0;window._iv=setInterval(()=>{if(S&&$('#game').style.display==='block'){tick();upd();if(++k%10==0)save()}},1000);addEventListener('pagehide',()=>{S&&save()})}}
+function start(){$('#menu').style.display='none';$('#game').style.display='block';migrate();window.__log&&__log.enter();const away=now()-S.t,ev=tick(true);
+ if(window.__bg&&__bg.take()){}else if(away>60000&&ev.length)modal(`<h3>Podczas Twojej nieobecności</h3><p class="m">Minęło ${awayT(away)}</p><div style="max-height:260px;overflow:auto">${ev.slice(-14).map(e=>`<div>${e}</div>`).join('')}</div><button class="pri" style="margin-top:12px" onclick="closeModal()">Super!</button>`);
+ render();window.__pop&&__pop.next();if(!window._iv){let k=0;window._iv=setInterval(()=>{if(S&&$('#game').style.display==='block'){tick();upd();if(++k%10==0)save()}},1000);addEventListener('pagehide',()=>{S&&save()})}}
 function help(){modal(`<h3>Jak grać</h3><ol class="m"><li>Klienci przyjeżdżają co jakiś czas i czekają w <b>kolejce</b> (po kilku minutach odchodzą!).</li><li><b>Przyjmij</b> klienta na wolne stanowisko i zrób kontrolę wstępną (minigra) – od niej zależy wypłata.</li><li>Naprawa trwa <b>realnie</b> (minuty), także gdy zamkniesz kartę. Możesz ją przyspieszyć za gotówkę ⚡.</li><li>Montaż części w <b>Tuningu</b> też zajmuje czas. W tym czasie planuj zakupy i rozbudowę.</li><li>Co 8 minut mija dzień i płacisz czynsz oraz pensje. Mechanik 🤖 pracuje sam.</li></ol><button class="pri" onclick="closeModal()">Jasne!</button>`)}
 function mini(j,cb){let pos=0,dir=1,raf,sc=[];const spd=1.1+j.d*.3,z=Math.min(.45,Math.max(.1,.26-j.d*.03+S.up.tools*.04));
  const step=()=>{pos+=dir*spd*.72*dtf('m');if(pos>1){pos=1;dir=-1}if(pos<0){pos=0;dir=1}const m=$('#mk');if(m)m.style.left=`calc(${pos*100}% - 3px)`;raf=requestAnimationFrame(step)};
@@ -350,14 +375,14 @@ function mini(j,cb){let pos=0,dir=1,raf,sc=[];const spd=1.1+j.d*.3,z=Math.min(.4
  modal(`<h3>${j.n}</h3><p class="m">Kontrola wstępna: zatrzymaj suwak w zielonej strefie. Próba <b id="rn">1</b>/3 (spacja lub przycisk)</p><div class="zone"><div id="zn" style="left:${(.5-z/2)*100}%;width:${z*100}%"></div><div id="mk"></div></div><button class="pri" style="width:100%;font-size:20px;padding:14px" onclick="G&&G.hit()">STOP!</button>`);step()}
 function accept(i){const bi=S.bays.findIndex(b=>!b);if(bi<0){toast('⛔ Brak wolnego stanowiska – poczekaj lub rozbuduj warsztat');return}const j=S.jobs.splice(i,1)[0];S.bays[bi]={j,q:null};render();
  mini(j,q=>{const n=now(),b=S.bays[bi];b.q=q;b.start=n;b.end=n+dur(j);modal(`<h3>${q>.85?'⭐ Świetna diagnoza!':q>.5?'👍 Dobrze':'😬 Średnio...'}</h3><p>Jakość: <b>${Math.round(q*100)}%</b><br>Naprawa potrwa <b>${mmss(dur(j)/1000)}</b>, wypłata <b class="g">${fmt(Math.round(j.p*(.6+.6*q)))}</b>.</p><button class="pri" onclick="closeModal();render()">OK</button>`);render()})}
-function rush(i){const b=S.bays[i];if(!b||b.q===null)return;const c=Math.ceil((b.end-now())/500);if(S.cash<c){toast('❌ Za mało gotówki');return}S.cash-=c;b.end=now();beep(800,.15);tick()}
-function rushCar(i){const b=S.cars[i].busy;if(!b)return;const c=Math.ceil((b.end-now())/500);if(S.cash<c){toast('❌ Za mało gotówki');return}S.cash-=c;b.end=now();beep(800,.15);tick()}
+function rush(i){const b=S.bays[i];if(!b||b.q===null)return;const c=Math.ceil((b.end-now())/125);if(S.cash<c){toast('❌ Za mało gotówki');return}S.cash-=c;b.end=now();beep(800,.15);tick()}
+function rushCar(i){const b=S.cars[i].busy;if(!b)return;const c=Math.ceil((b.end-now())/125);if(S.cash<c){toast('❌ Za mało gotówki');return}S.cash-=c;b.end=now();beep(800,.15);tick()}
 function install(k,oi){const c=S.cars[sel],o=SLOTS.find(s=>s.k===k).o[oi];if(c.busy){toast('⏳ Auto jest w trakcie montażu');return}if(c.parts[k]===oi){toast('Już zamontowane');return}if(S.cash<o.p){toast('❌ Za mało gotówki');return}S.cash-=o.p;c.spent+=o.p;c.busy={k,oi,start:now(),end:now()+instT(o),n:o.n};beep(700,.12,'sawtooth');toast('🔧 Montaż rozpoczęty: '+o.n+' ('+mmss(instT(o)/1000)+')');render()}
 function vJobs(){const xp=S.xp%120;return`<div class="card"><div class="row"><b>Postęp do poz. ${lvl()+1}</b><span class="m">${xp}/120 XP</span></div><div class="bar"><i style="width:${xp/1.2}%"></i></div></div>
-<h3>🏭 Stanowiska</h3><div class="grid">${S.bays.map((b,i)=>`<div class="card">${!b?`<b>${i+1}. Wolne</b><p class="m">Przyjmij klienta z kolejki.</p>`:b.q===null?`<b>${i+1}. ${b.j.n}</b><p class="m">Kontrola wstępna…</p>`:`<div class="row"><b>${i+1}. ${b.j.n}${b.auto?' 🤖':''}</b><b class="tm o" data-end="${b.end}"></b></div><p class="m">${b.j.car} · wypłata ${fmt(Math.round(b.j.p*(.6+.6*b.q)))}</p><div class="bar"><i data-s="${b.start}" data-e="${b.end}"></i></div><button class="cy" style="width:100%;margin-top:8px" onclick="rush(${i})">⚡ Przyspiesz · ${fmt(Math.ceil((b.end-now())/500))}</button>`}</div>`).join('')}</div>
+<h3>🏭 Stanowiska</h3><div class="grid">${S.bays.map((b,i)=>`<div class="card">${!b?`<b>${i+1}. Wolne</b><p class="m">Przyjmij klienta z kolejki.</p>`:b.q===null?`<b>${i+1}. ${b.j.n}</b><p class="m">Kontrola wstępna…</p>`:`<div class="row"><b>${i+1}. ${b.j.n}${b.auto?' 🤖':''}</b><b class="tm o" data-end="${b.end}"></b></div><p class="m">${b.j.car} · wypłata ${fmt(Math.round(b.j.p*(.6+.6*b.q)))}</p><div class="bar"><i data-s="${b.start}" data-e="${b.end}"></i></div><button class="cy" style="width:100%;margin-top:8px" onclick="rush(${i})">⚡ Przyspiesz · ${fmt(Math.ceil((b.end-now())/125))}</button>`}</div>`).join('')}</div>
 <div class="row"><h3>🚗 Kolejka klientów</h3><span class="m">następny za <b class="tm" data-end="${S.nc}"></b></span></div>
 <div class="grid">${S.jobs.map((j,i)=>`<div class="card"><div class="row"><b>${j.n}</b><span class="g">${fmt(j.p)}</span></div><p class="m">${j.car} · ${'★'.repeat(j.d)}${'☆'.repeat(4-j.d)} · naprawa ${mmss(dur(j)/1000)} · odjedzie za <b class="tm" data-end="${j.exp}"></b></p><button class="pri" style="width:100%" onclick="accept(${i})">Przyjmij</button></div>`).join('')||'<div class="card m">Brak klientów – poczekaj na następnego.</div>'}</div>`}
-const _vt=vTune;vTune=function(){const c=S.cars[sel];return(c.busy?`<div class="card" style="border-color:var(--warn)"><div class="row"><b>🔧 Montaż: ${c.busy.n}</b><b class="tm o" data-end="${c.busy.end}"></b></div><div class="bar"><i data-s="${c.busy.start}" data-e="${c.busy.end}"></i></div><button class="cy" style="margin-top:8px" onclick="rushCar(${sel})">⚡ Przyspiesz · ${fmt(Math.ceil((c.busy.end-now())/500))}</button></div>`:'')+_vt()};
+const _vt=vTune;vTune=function(){const c=S.cars[sel];return(c.busy?`<div class="card" style="border-color:var(--warn)"><div class="row"><b>🔧 Montaż: ${c.busy.n}</b><b class="tm o" data-end="${c.busy.end}"></b></div><div class="bar"><i data-s="${c.busy.start}" data-e="${c.busy.end}"></i></div><button class="cy" style="margin-top:8px" onclick="rushCar(${sel})">⚡ Przyspiesz · ${fmt(Math.ceil((c.busy.end-now())/125))}</button></div>`:'')+_vt()};
 const _bu=buyUp;buyUp=function(k){const b=S.up[k];_bu(k);if(k==='bays'&&S.up.bays>b)S.bays.push(null);render()};
 const _sc=scene;scene=function(){let x='';S.bays.forEach((b,i)=>{if(!b||b.q===null)return;const X=20+i*155;x+=`<rect x="${X+4}" y="125" width="142" height="160" fill="#151a2c"/><rect x="${X+4}" y="338" width="142" height="20" fill="#0c0e18"/><rect x="${X+10}" y="208" width="9" height="77" fill="#5a6478"/><rect x="${X+131}" y="208" width="9" height="77" fill="#5a6478"/>`+carSVG({col:b.j.col||'#8a94a6',parts:{},neon:'',sh:b.j.sh}).replace('class="car"',`x="${X+5}" y="150" width="140" height="60"`)+`<rect x="${X+5}" y="206" width="140" height="7" rx="3" fill="#8b93aa"/><rect x="${X+10}" y="132" width="130" height="8" rx="4" fill="#0008"/><rect data-s="${b.start}" data-e="${b.end}" data-w="130" x="${X+10}" y="132" width="0" height="8" rx="4" fill="#2ee59d"/><text x="${X+75}" y="352" text-anchor="middle" font-size="13" fill="#ffcc33" font-family="Rajdhani,sans-serif">${b.j.n}${b.auto?' 🤖':''}</text>`});return _sc().replace('</svg>',x+'</svg>')};
 const _r=render;render=function(){_r();$('#stats').insertAdjacentHTML('beforeend',`<span class="chip" title="Czas do następnego dnia">⏱ <b class="tm" data-end="${S.nd}"></b></span>`);upd()};
@@ -370,7 +395,7 @@ UPS.splice(4,1);TABS.splice(3,0,['staff','👷','Pracownicy']);
 function genCand(){const rp=(S&&S.rep)||0,out=[];for(let i=0;i<3+(rp>40?1:0);i++){const r=Math.random()+Math.min(.3,rp/300),s=r<.3?1:r<.55?2:r<.78?3:r<.93?4:5;out.push({id:Math.random().toString(36).slice(2),name:NM[Math.floor(Math.random()*NM.length)],stars:s,wage:WG[s],fee:WG[s]*5})}return out}
 const _fr=fresh;fresh=function(){const s=_fr();s.staff=[];s.cand=genCand();return s};
 const _mg=migrate;migrate=function(){if(!S.staff){S.staff=[];for(let i=0;i<S.up.mech;i++)S.staff.push({id:'m'+i,name:NM[i],stars:3,wage:WG[3],bay:i<S.up.bays?i:null})}_mg();if(!S.cand)S.cand=genCand();S.up.mech=S.staff.length};
-function help(){modal(`<h3>Jak grać</h3><ol class="m"><li>Klienci wpadają do <b>kolejki</b> i odjeżdżają, jeśli zbyt długo czekają.</li><li><b>Kliknij stanowisko</b> (prostokąt): możesz naprawić auto sam (minigra) albo <b>zatrudnić pracownika</b>, który będzie tam pracował automatycznie.</li><li>Pracownicy mają <b>1–5 ★</b>: im więcej gwiazdek, tym szybciej i lepiej naprawiają, ale tym wyższa pensja dzienna.</li><li>Naprawy i montaż części trwają realnie, także gdy zamkniesz kartę. Możesz je przyspieszyć za gotówkę ⚡.</li><li>Dzień w grze trwa <b>24 godziny</b> i liczy się naprawdę – także gdy gra jest zamknięta (licznik 📅 u góry). Czynsz i pensje naliczają się raz na dzień, za najwyżej 1 dzień nieobecności.</li><li>Mechanika tuningowego zatrudnisz w zakładce Tuning: skraca montaż i serwis oraz zmniejsza ryzyko usterek. Podczas wyścigu może zepsuć się losowa część – bez serwisu auto nie wystartuje w następnym wyścigu.</li></ol><button class="pri" onclick="closeModal()">Jasne!</button>`)}
+function help(){modal(`<h3>Jak grać</h3><ol class="m"><li>Klienci wpadają do <b>kolejki</b> i odjeżdżają, jeśli zbyt długo czekają.</li><li><b>Kliknij stanowisko</b> (prostokąt): możesz naprawić auto sam (minigra) albo <b>zatrudnić pracownika</b>, który będzie tam pracował automatycznie.</li><li>Pracownicy mają <b>1–5 ★</b>: im więcej gwiazdek, tym szybciej i lepiej naprawiają, ale tym wyższa pensja dzienna.</li><li>Naprawy i montaż części trwają realnie, także gdy zamkniesz kartę. Możesz je przyspieszyć za gotówkę ⚡.</li><li>Dzień w grze trwa <b>24 godziny</b> i liczy się naprawdę – także gdy gra jest zamknięta (licznik 📅 u góry). Czynsz i pensje naliczają się raz na dzień, za najwyżej 1 dzień nieobecności.</li><li>Tuner (pracownik od strojenia) – zatrudnisz go w zakładkach Pracownicy, Tuning i Zlecenia: sam stroi klientów VIP na hamowni, skraca montaż i serwis oraz zmniejsza ryzyko usterek. Podczas wyścigu może zepsuć się losowa część – bez serwisu auto nie wystartuje w następnym wyścigu.</li><li>Praca w tle: gdy zamkniesz kartę albo przełączysz się na inną, warsztat pracuje dalej do 2 godzin (pracownicy i autopilot) – po powrocie zobaczysz zarobek.</li></ol><button class="pri" onclick="closeModal()">Jasne!</button>`)}
 function accept(i,bi){if(bi==null)bi=S.bays.findIndex((b,k)=>!b&&!S.staff.some(w=>w.bay===k));if(bi<0||S.bays[bi]){toast('⛔ Stanowisko zajęte');return}if(S.staff.some(w=>w.bay===bi)){toast('👷 To stanowisko obsługuje pracownik');return}const j=S.jobs.splice(i,1)[0];if(!j)return;S.bays[bi]={j,q:null};render();
  mini(j,q=>{const n=now(),b=S.bays[bi];b.q=q;b.start=n;b.end=n+dur(j);modal(`<h3>${q>.85?'⭐ Świetna diagnoza!':q>.5?'👍 Dobrze':'😬 Średnio...'}</h3><p>Jakość: <b>${Math.round(q*100)}%</b><br>Naprawa potrwa <b>${mmss(dur(j)/1000)}</b>, wypłata <b class="g">${fmt(Math.round(j.p*(.6+.6*q)))}</b>.</p><button class="pri" onclick="closeModal();render()">OK</button>`);render()})}
 function hire(id,bi){const c=S.cand.find(c=>c.id===id);if(!c)return;if(bi==null)bi=S.bays.findIndex((b,k)=>!S.staff.some(w=>w.bay===k));if(bi<0||S.staff.some(w=>w.bay===bi)){toast('⛔ Brak stanowiska bez pracownika – kup nowe lub zwolnij kogoś');return}if(S.cash<c.fee){toast('❌ Za mało gotówki');return}S.cash-=c.fee;S.cand=S.cand.filter(x=>x!==c);S.staff.push({id:c.id,name:c.name,stars:c.stars,wage:c.wage,bay:bi,spec:c.spec});S.up.mech=S.staff.length;beep(850,.2,'sine');toast('👷 Zatrudniono: '+c.name+' ('+c.stars+'★) → stanowisko '+(bi+1));closeModal();tick();render()}
@@ -379,17 +404,17 @@ function assign(id,bi){S.staff.forEach(o=>{if(o.bay===bi)o.bay=null});S.staff.fi
 function assignMenu(id){modal(`<h3>Przypisz do stanowiska</h3><div style="display:grid;gap:8px">${S.bays.map((b,i)=>`<button class="cy" onclick="assign('${id}',${i})">Stanowisko ${i+1}${S.staff.find(w=>w.bay===i)?' (zajmie miejsce: '+S.staff.find(w=>w.bay===i).name+')':''}</button>`).join('')}<button onclick="closeModal()">Anuluj</button></div>`)}
 const candRow=(c,bi)=>`<div class="row" style="margin:6px 0"><span><b>${c.name}</b> <span style="color:var(--warn)">${starS(c.stars)}</span> <span class="tag">${specTxt(c)}</span><br><span class="m">szybkość ×${(1/SP[c.stars]).toFixed(1)} · jakość ${Math.round(QS[c.stars]*100)}% · ${fmt(c.wage)}/dzień</span></span><button class="cy" onclick="hire('${c.id}'${bi==null?'':','+bi})">Zatrudnij · ${fmt(c.fee)}</button></div>`;
 function openBay(bi){const b=S.bays[bi],w=S.staff.find(w=>w.bay===bi);let h=`<h3>Stanowisko ${bi+1}</h3>`;
- if(b&&b.q!==null){h+=`<p>${b.j.n} · ${b.j.car}${b.w?'<br>👷 '+b.w+' '+starS(b.stars):''}</p><div class="row"><b class="tm o" data-end="${b.end}"></b><span class="g">${fmt(Math.round(b.j.p*(.6+.6*b.q)))}</span></div><div class="bar"><i data-s="${b.start}" data-e="${b.end}"></i></div><button class="cy" style="margin-top:10px" onclick="closeModal();rush(${bi})">⚡ Przyspiesz · ${fmt(Math.ceil((b.end-now())/500))}</button>`}
+ if(b&&b.q!==null){h+=`<p>${b.j.n} · ${b.j.car}${b.w?'<br>👷 '+b.w+' '+starS(b.stars):''}</p><div class="row"><b class="tm o" data-end="${b.end}"></b><span class="g">${fmt(Math.round(b.j.p*(.6+.6*b.q)))}</span></div><div class="bar"><i data-s="${b.start}" data-e="${b.end}"></i></div><button class="cy" style="margin-top:10px" onclick="closeModal();rush(${bi})">⚡ Przyspiesz · ${fmt(Math.ceil((b.end-now())/125))}</button>`}
  else if(b){h+='<p class="m">Trwa kontrola wstępna…</p>'}
  else if(w){h+=`<div class="card"><b>👷 ${w.name}</b> <span style="color:var(--warn)">${starS(w.stars)}</span><p class="m">Pracuje tu automatycznie – podejmie kolejnego klienta z kolejki. Pensja ${fmt(w.wage)}/dzień.</p><button onclick="fire('${w.id}');openBay(${bi})">Zwolnij</button></div>`}
  else{h+=`<h4 style="margin:8px 0">🔧 Napraw sam</h4>${S.jobs.map((j,i)=>`<button class="pri" style="width:100%;margin:4px 0" onclick="closeModal();accept(${i},${bi})">${j.n} · ${j.car} · ${fmt(j.p)} · ${mmss(dur(j)/1000)}</button>`).join('')||'<p class="m">Brak klientów w kolejce.</p>'}<h4 style="margin:12px 0 4px">👷 Zatrudnij pracownika</h4>${S.cand.map(c=>candRow(c,bi)).join('')||'<p class="m">Brak kandydatów – nowi jutro.</p>'}`}
  h+='<button style="margin-top:12px" onclick="closeModal()">Zamknij</button>';modal(h);upd()}
-function stHTML(i){const k=['st1','st2','st3','st3'][i];
+function stHTML(i){const k=['st1','st2','st3','st3'][i%4];
  if(i>=S.bays.length){const nx=i===S.bays.length;return`<div class="st ${k} lock ${nx?'nx':''}" ${nx?`onclick="buyUp('bays')"`:''}><div class="o" style="font-size:34px">${nx?'＋':'🔒'}</div><div class="m">${nx?'Nowe stanowisko · '+fmt(UPS[0].base*S.up.bays):'Zablokowane'}</div></div>`}
  const b=S.bays[i],w=S.staff.find(w=>w.bay===i);
  return`<div class="st ${k}" onclick="openBay(${i})"><div class="row"><b class="o">#${i+1}</b>${w?`<span class="tag">👷 ${w.name} <span style="color:var(--warn)">${starS(w.stars)}</span></span>`:'<span class="tag">brak pracownika</span>'}</div>${b&&b.q!==null?`${carSVG({col:b.j.col||'#8a94a6',parts:{},neon:'',sh:b.j.sh})}<div><div class="row"><b>${b.j.n}</b><b class="tm o" data-end="${b.end}"></b></div><div class="bar"><i data-s="${b.start}" data-e="${b.end}"></i></div></div>`:b?'<div class="m">Kontrola wstępna…</div>':'<div class="m" style="text-align:center">Wolne<br>Kliknij, by naprawić auto lub zatrudnić pracownika</div>'}</div>`}
 function vJobs(){const xp=S.xp%120;return`<div class="card"><div class="row"><b>Postęp do poz. ${lvl()+1}</b><span class="m">${xp}/120 XP</span></div><div class="bar"><i style="width:${xp/1.2}%"></i></div></div>
-<div class="row"><h3>🏭 Stanowiska</h3><span class="m">kliknij prostokąt</span></div><div class="stl">${[0,1,2,3].map(stHTML).join('')}</div>
+<div class="row"><h3>🏭 Stanowiska</h3><span class="m">kliknij prostokąt</span></div><div class="stl${S.bays.length>=4?' stl8':''}">${Array.from({length:Math.min(8,Math.max(4,Math.ceil((S.bays.length+1)/4)*4))},(_,i)=>i).map(stHTML).join('')}</div>
 <div class="row"><h3>🚗 Kolejka klientów</h3><span class="m">następny za <b class="tm" data-end="${S.nc}"></b></span></div>
 <div class="grid">${S.jobs.map(j=>`<div class="card"><div class="row"><b>${j.n}</b><span class="g">${fmt(j.p)}</span></div><p class="m">${j.car} · ${'★'.repeat(j.d)}${'☆'.repeat(4-j.d)} · naprawa ${mmss(dur(j)/1000)} · odjedzie za <b class="tm" data-end="${j.exp}"></b></p></div>`).join('')||'<div class="card m">Brak klientów – poczekaj na następnego.</div>'}</div>`}
 function vStaff(){return`<h3>👷 Zatrudnieni (${S.staff.length}/${S.bays.length})</h3><div class="grid">${S.staff.map(w=>`<div class="card"><div class="row"><b>${w.name}</b><span style="color:var(--warn)">${starS(w.stars)}</span></div><p class="m">Szybkość ×${(1/SP[w.stars]).toFixed(1)} · jakość ${Math.round(QS[w.stars]*100)}%<br>Pensja ${fmt(w.wage)}/dzień · ${w.bay==null?'nieprzypisany':'stanowisko '+(w.bay+1)}</p><div class="row"><button class="cy" onclick="assignMenu('${w.id}')">Przypisz</button><button onclick="fire('${w.id}')">Zwolnij</button></div></div>`).join('')||'<div class="card m">Nikogo jeszcze nie zatrudniasz.</div>'}</div>
@@ -398,24 +423,24 @@ function vStaff(){return`<h3>👷 Zatrudnieni (${S.staff.length}/${S.bays.length
 <script>
 /* ===== SCENA 2D v2: spójna ze stanowiskami i pracownikami ===== */
 function buyBay(){buyUp('bays')}function buyD(){buyUp('dyno')}function buyP(){buyUp('paint')}
-function scene(){const B=S.bays.length,F=`font-family='Rajdhani,sans-serif'`,man=(x,c,y)=>`<circle cx='${x}' cy='${y-38}' r='7' fill='#f2c9a0'/><path d='M${x-8} ${y-40} a8 8 0 0 1 16 0z' fill='${c}'/><rect x='${x-8}' y='${y-30}' width='16' height='22' rx='4' fill='${c}'/><rect x='${x-6}' y='${y-9}' width='5' height='10' fill='#223'/><rect x='${x+1}' y='${y-9}' width='5' height='10' fill='#223'/>`;
+function scene(H2){const I0=H2?4:0,B=S.bays.length,F=`font-family='Rajdhani,sans-serif'`,man=(x,c,y)=>`<circle cx='${x}' cy='${y-38}' r='7' fill='#f2c9a0'/><path d='M${x-8} ${y-40} a8 8 0 0 1 16 0z' fill='${c}'/><rect x='${x-8}' y='${y-30}' width='16' height='22' rx='4' fill='${c}'/><rect x='${x-6}' y='${y-9}' width='5' height='10' fill='#223'/><rect x='${x+1}' y='${y-9}' width='5' height='10' fill='#223'/>`;
  let o=`<defs><linearGradient id='wl' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#1c2136'/><stop offset='1' stop-color='#101423'/></linearGradient></defs><rect width='900' height='360' fill='url(#wl)'/>`;
  for(let x=0;x<900;x+=60)o+=`<line x1='${x}' y1='60' x2='${x}' y2='285' stroke='#ffffff0a'/>`;
  for(let y=90;y<285;y+=40)o+=`<line x1='0' y1='${y}' x2='900' y2='${y}' stroke='#ffffff0a'/>`;
- o+=`<rect y='285' width='900' height='75' fill='#0c0e18'/><rect y='285' width='900' height='4' fill='#ff2d55' opacity='.7'/><text x='450' y='40' text-anchor='middle' font-family='Orbitron,sans-serif' font-weight='800' font-size='24' fill='#00e5ff' style='animation:flick 4s infinite;filter:drop-shadow(0 0 8px #00e5ff)'>BOOSTYARD · TUNING</text><text x='885' y='28' text-anchor='end' font-size='14' fill='#ffcc33' ${F}>⭐ Poz. ${lvl()} · 📣 ${S.rep}</text>`;
- for(let i=0;i<4;i++){const x=20+i*155,b=S.bays[i],w=S.staff.find(w=>w.bay===i),run=b&&b.q!==null;
+ o+=`<rect y='285' width='900' height='75' fill='#0c0e18'/><rect y='285' width='900' height='4' fill='#ff2d55' opacity='.7'/><text x='450' y='40' text-anchor='middle' font-family='Orbitron,sans-serif' font-weight='800' font-size='24' fill='#00e5ff' style='animation:flick 4s infinite;filter:drop-shadow(0 0 8px #00e5ff)'>${H2?'HALA 2':'BOOSTYARD · TUNING'}</text><text x='885' y='28' text-anchor='end' font-size='14' fill='#ffcc33' ${F}>⭐ Poz. ${lvl()} · 📣 ${S.rep}</text>`;
+ for(let i=I0;i<I0+4;i++){const x=20+(i-I0)*155,b=S.bays[i],w=S.staff.find(w=>w.bay===i),run=b&&b.q!==null;
   if(i>=B){const nx=i===B;o+=`<g class='${nx?'clk':''}' ${nx?`onclick='buyBay()'`:''} opacity='${nx?1:.35}'><rect x='${x+5}' y='130' width='140' height='155' rx='10' fill='none' stroke='#8b93aa' stroke-dasharray='8 6'/><text x='${x+75}' y='205' text-anchor='middle' font-size='40' fill='#8b93aa'>${nx?'＋':'🔒'}</text><text x='${x+75}' y='235' text-anchor='middle' font-size='13' fill='#8b93aa' ${F}>${nx?'Stanowisko · '+fmt(UPS[0].base*B):'zablokowane'}</text></g>`;continue}
   o+=`<g class='clk' onclick='openBay(${i})'><polygon points='${x+60},70 ${x+90},70 ${x+140},285 ${x+10},285' fill='#ffe97a' opacity='.05'/><rect x='${x+55}' y='62' width='40' height='6' rx='3' fill='#ffe97a'/><rect x='${x}' y='110' width='150' height='245' fill='transparent'/><rect x='${x+10}' y='208' width='9' height='77' fill='#5a6478'/><rect x='${x+131}' y='208' width='9' height='77' fill='#5a6478'/>`;
   if(run)o+=carSVG({col:b.j.col||'#8a94a6',parts:{},neon:'',sh:b.j.sh}).replace(/class=.car./,`x='${x+5}' y='150' width='140' height='60'`)+`<rect x='${x+5}' y='206' width='140' height='7' rx='3' fill='#8b93aa'/><rect x='${x+10}' y='132' width='130' height='8' rx='4' fill='#0008'/><rect data-s='${b.start}' data-e='${b.end}' data-w='130' x='${x+10}' y='132' width='0' height='8' rx='4' fill='#2ee59d'/><text x='${x+75}' y='350' text-anchor='middle' font-size='13' fill='#ffcc33' ${F}>${b.j.n}</text>`;
   else o+=`<rect x='${x+5}' y='262' width='140' height='7' rx='3' fill='#5a6478'/><text x='${x+75}' y='350' text-anchor='middle' font-size='13' fill='#566' ${F}>${b?'kontrola wstępna…':'wolne – kliknij'}</text>`;
   if(w){const wk=run&&b.auto;o+=`<g style='${wk?'animation:bob .6s infinite':''}'>${man(x+75,'#ff2d55',336)}<rect x='${x+84}' y='306' width='3' height='15' fill='#aab' style='transform-origin:${x+85}px 312px;animation:${wk?'needle .8s ease-in-out infinite':'none'}'/></g><text x='${x+75}' y='288' text-anchor='middle' font-size='11' fill='#ffcc33' ${F}>${'★'.repeat(w.stars)}</text>`}
   o+='</g>'}
- if(S.up.dyno)o+=`<rect x='650' y='150' width='115' height='135' rx='8' fill='#0a1a22' stroke='#00e5ff'/><circle cx='707' cy='185' r='24' fill='#06121a' stroke='#00e5ff'/><line x1='707' y1='185' x2='707' y2='166' stroke='#ff2d55' stroke-width='3' style='transform-origin:707px 185px;animation:needle 2.5s ease-in-out infinite'/><ellipse cx='685' cy='262' rx='16' ry='9' fill='#5a6478'/><ellipse cx='730' cy='262' rx='16' ry='9' fill='#5a6478'/><text x='707' y='140' text-anchor='middle' font-size='13' fill='#00e5ff' font-family='Orbitron,sans-serif'>HAMOWNIA</text>`;
+ if(H2)o+=hall2deco();else{if(S.up.dyno)o+=`<rect x='650' y='150' width='115' height='135' rx='8' fill='#0a1a22' stroke='#00e5ff'/><circle cx='707' cy='185' r='24' fill='#06121a' stroke='#00e5ff'/><line x1='707' y1='185' x2='707' y2='166' stroke='#ff2d55' stroke-width='3' style='transform-origin:707px 185px;animation:needle 2.5s ease-in-out infinite'/><ellipse cx='685' cy='262' rx='16' ry='9' fill='#5a6478'/><ellipse cx='730' cy='262' rx='16' ry='9' fill='#5a6478'/><text x='707' y='140' text-anchor='middle' font-size='13' fill='#00e5ff' font-family='Orbitron,sans-serif'>HAMOWNIA</text>`;
  else o+=`<g class='clk' onclick='buyD()' opacity='.6'><rect x='650' y='150' width='115' height='135' rx='8' fill='none' stroke='#8b93aa' stroke-dasharray='8 6'/><text x='707' y='215' text-anchor='middle' font-size='30'>🔒</text><text x='707' y='245' text-anchor='middle' font-size='13' fill='#8b93aa' ${F}>Hamownia · ${fmt(UPS[2].base)}</text></g>`;
  if(S.up.paint){const pc=(S.cars[0]||{}).col||'#e63946';o+=`<rect x='775' y='150' width='115' height='135' rx='8' fill='#1a1020' stroke='#ff2d55'/><rect x='800' y='215' width='65' height='45' rx='10' fill='${pc}'/><rect x='782' y='185' width='14' height='7' fill='#8b93aa'/>`+[0,1,2].map(k=>`<circle cx='${806+k*10}' cy='${190+k*8}' r='${3+k}' fill='${pc}' style='animation:spray 1.2s ${k*.2}s infinite'/>`).join('')+`<text x='832' y='140' text-anchor='middle' font-size='13' fill='#ff2d55' font-family='Orbitron,sans-serif'>LAKIERNIA</text>`}
  else o+=`<g class='clk' onclick='buyP()' opacity='.6'><rect x='775' y='150' width='115' height='135' rx='8' fill='none' stroke='#8b93aa' stroke-dasharray='8 6'/><text x='832' y='215' text-anchor='middle' font-size='30'>🔒</text><text x='832' y='245' text-anchor='middle' font-size='13' fill='#8b93aa' ${F}>Lakiernia · ${fmt(UPS[3].base)}</text></g>`;
  o+=`<g style='animation:bob 2s infinite'>${man(700,'#00b8d4',336)}<rect x='708' y='308' width='12' height='15' fill='#fff'/></g><text x='728' y='326' font-size='14' fill='#fff' font-weight='700' ${F}>📋 ${S.jobs.length} w kolejce</text>`;
- return`<div class='card' style='padding:8px'><svg class='scene' viewBox='0 0 900 360'>${o}</svg><p class='m' style='margin:8px 4px 0'>Kliknij stanowisko, aby naprawić auto lub zatrudnić pracownika. Czerwoni pracownicy z gwiazdkami pracują sami.</p></div>`}
+ }return`<div class='card' style='padding:8px'><svg class='scene' viewBox='0 0 900 360'>${o}</svg>${H2?'':`<p class='m' style='margin:8px 4px 0'>Kliknij stanowisko, aby naprawić auto lub zatrudnić pracownika. Czerwoni pracownicy z gwiazdkami pracują sami.</p>`}</div>`}
 </script>
 <script>
 /* ===== MODELE: osobne sylwetki + 3 zdjęcia na model (losowane) ===== */
@@ -448,8 +473,8 @@ const _in=install;install=function(k,oi){const c=S.cars[sel],o=SLOTS.find(s=>s.k
 const _bc=buyCar;buyCar=function(id){const b=CARS.find(x=>x.id===id);ask(`Czy chcesz kupić <b>${b.n}</b> za <b>${fmt(b.p)}</b>?`,()=>_bc(id))};
 const _pt=paint;paint=function(c){ask(`Czy chcesz przemalować auto za <b>${fmt(300)}</b>?`,()=>_pt(c))};
 const _hi=hire;hire=function(id,bi){const c=S.cand.find(x=>x.id===id);if(!c)return;ask(`Czy chcesz zatrudnić <b>${c.name}</b> (${starS(c.stars)}) za <b>${fmt(c.fee)}</b>? Pensja ${fmt(c.wage)}/dzień.`,()=>_hi(id,bi))};
-const _ru=rush;rush=function(i){const b=S.bays[i];if(!b||b.q===null)return;ask(`Czy chcesz przyspieszyć naprawę za <b>${fmt(Math.ceil((b.end-now())/500))}</b>?`,()=>_ru(i))};
-const _rc=rushCar;rushCar=function(i){const b=S.cars[i].busy;if(!b)return;ask(`Czy chcesz przyspieszyć montaż za <b>${fmt(Math.ceil((b.end-now())/500))}</b>?`,()=>_rc(i))};
+const _ru=rush;rush=function(i){const b=S.bays[i];if(!b||b.q===null)return;ask(`Czy chcesz przyspieszyć naprawę za <b>${fmt(Math.ceil((b.end-now())/125))}</b>?`,()=>_ru(i))};
+const _rc=rushCar;rushCar=function(i){const b=S.cars[i].busy;if(!b)return;ask(`Czy chcesz przyspieszyć montaż za <b>${fmt(Math.ceil((b.end-now())/125))}</b>?`,()=>_rc(i))};
 /* --- reklama --- */
 function adMul(){const a=S&&S.ad;return a&&a.until>now()?ADS[a.lvl-1][2]:1}
 function buyAd(l){const a=ADS[l-1];if(S.cash<a[1]){toast('❌ Za mało gotówki');return}S.cash-=a[1];S.ad={lvl:l,until:now()+ADT};S.nc=Math.min(S.nc,now()+gap());beep(850,.2,'sine');toast('📣 Kampania: '+a[0]);render()}
@@ -574,7 +599,7 @@ const _s9=start;start=function(){_s9();setTimeout(dailyCheck,1500)};
 </script>
 <script>
 /* ===== data aktualizacji ===== */
-const UPD='30 listopada 2026 · wersja 36';
+const UPD='30 listopada 2026 · wersja 37';
 (()=>{const p=document.querySelector('#menu p');if(p)p.insertAdjacentHTML('afterend',`<p style='font-size:13px;margin:-8px 0 14px;color:var(--mut)'>🔄 Ostatnia aktualizacja: ${UPD}</p>`)})();
 const _vs10=vShop;vShop=function(){return _vs10()+`<p class='m' style='text-align:center;font-size:13px'>🔄 Ostatnia aktualizacja gry: ${UPD}</p>`};
 </script>
@@ -1013,19 +1038,19 @@ window.__EN_EXTRA={
  function musicStart(){if(mOn||!ok())return;if(!ac())return;mOn=true;mNext=AC.currentTime+.08;mStep=0;mT=setInterval(sched,90);sched()}
  function musicStop(){mOn=false;if(mT){clearInterval(mT);mT=null}}
  /* silnik w wyscigu */
- function engStart(){if(!ok())return;const a=ac();if(!a)return;engStop(true);const o1=a.createOscillator(),o2=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;
+ function engStart(){if(window.__eng){window.__eng.start('track');return}if(!ok())return;const a=ac();if(!a)return;engStop(true);const o1=a.createOscillator(),o2=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;
   o1.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=450;f.Q.value=2;g.gain.value=.0001;o1.connect(f);o2.connect(f);f.connect(g);g.connect(fx);
   o1.frequency.setValueAtTime(48,t);o2.frequency.setValueAtTime(24,t);g.gain.exponentialRampToValueAtTime(.05,t+.4);o1.start();o2.start();eng={o1,o2,f,g};mus.gain.setTargetAtTime(.3,t,.25)}
- function engGo(dur){if(!eng||!AC)return;const a=AC,t=a.currentTime;let k=0,tt=0;eng.g.gain.cancelScheduledValues(t);eng.g.gain.setTargetAtTime(.1,t,.15);
+ function engGo(dur){if(window.__eng){window.__eng.go(dur,'track');return}if(!eng||!AC)return;const a=AC,t=a.currentTime;let k=0,tt=0;eng.g.gain.cancelScheduledValues(t);eng.g.gain.setTargetAtTime(.1,t,.15);
   while(tt<dur){const seg=Math.min(1.7,dur-tt),f0=75+k*10,f1=185+k*12;eng.o1.frequency.setValueAtTime(f0,t+tt);eng.o1.frequency.linearRampToValueAtTime(f1,t+tt+seg);eng.o2.frequency.setValueAtTime(f0/2,t+tt);eng.o2.frequency.linearRampToValueAtTime(f1/2,t+tt+seg);
    eng.f.frequency.setValueAtTime(500,t+tt);eng.f.frequency.linearRampToValueAtTime(1700,t+tt+seg);tt+=seg;k=Math.min(k+1,4)}
   eng.o1.frequency.setValueAtTime(60,t+dur+.05);eng.o2.frequency.setValueAtTime(30,t+dur+.05)}
- function engStop(quick){if(!eng)return;const a=AC,t=a.currentTime,e=eng;eng=null;try{e.g.gain.cancelScheduledValues(t);e.g.gain.setTargetAtTime(.0001,t,quick?.03:.15)}catch(x){}setTimeout(()=>{try{e.o1.stop();e.o2.stop()}catch(x){}},quick?150:700);if(!quick&&mus)mus.gain.setTargetAtTime(.5,t,.4)}
+ function engStop(quick){if(window.__eng)window.__eng.stop(quick);if(!eng)return;const a=AC,t=a.currentTime,e=eng;eng=null;try{e.g.gain.cancelScheduledValues(t);e.g.gain.setTargetAtTime(.0001,t,quick?.03:.15)}catch(x){}setTimeout(()=>{try{e.o1.stop();e.o2.stop()}catch(x){}},quick?150:700);if(!quick&&mus)mus.gain.setTargetAtTime(.5,t,.4)}
  window.audioSync=function(){try{if(ok()){if(AC&&AC.state==='suspended')AC.resume();if(started)musicStart()}else{musicStop();engStop(true);if(AC&&AC.state==='running')AC.suspend()}}catch(e){}};
  let started=false;const first=()=>{if(started)return;started=true;removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true);audioSync()};
  addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
  document.addEventListener('visibilitychange',()=>audioSync());
- window.sfx=sfx;window.__audio={engStart,engGo,engStop,tok:()=>tok,bump:()=>++tok,isMusic:()=>mOn,isEng:()=>!!eng};
+ window.sfx=sfx;window.__audio={out:()=>{ac();return fx},engStart,engGo,engStop,tok:()=>tok,bump:()=>++tok,isMusic:()=>mOn,isEng:()=>!!eng||!!(window.__eng&&window.__eng.active())};
  const _tm=toggleMute;toggleMute=function(b){_tm(b);audioSync()};
  /* wyscig: odliczanie, silnik */
  const _mr=mapRun;mapRun=function(me,op,nm,end){const my=++tok,dur=Math.max(me,op)*.07;engStart();[600,1200,1800].forEach(ms=>setTimeout(()=>{if(tok===my)sfx('count')},ms));setTimeout(()=>{if(tok===my){sfx('go');engGo(dur)}},2400);
@@ -1329,7 +1354,7 @@ window.__EN_EXTRA={
  /* ---- widok Tuning ---- */
  const bar=(l,v,p,k)=>`<div><div class="row"><span class="m">${l}</span><b>${v}</b></div><div class="bar ${k||''}"><i style="width:${cl(p,0,100)}%"></i></div></div>`;
  vTune=function(){const c=S.cars[sel],x=calc(c),st=stats(c),b=x.b,inf=info(b.id),lap0=lapOf(c);let h='';
-  if(c.busy)h+=`<div class="card" style="border-color:var(--warn)"><div class="row"><b>🔧 Montaż: ${c.busy.n}</b><b class="tm o" data-end="${c.busy.end}"></b></div><div class="bar"><i data-s="${c.busy.start}" data-e="${c.busy.end}"></i></div><button class="cy" style="margin-top:8px" onclick="rushCar(${sel})">⚡ Przyspiesz · ${fmt(Math.ceil((c.busy.end-now())/500))}</button></div>`;
+  if(c.busy)h+=`<div class="card" style="border-color:var(--warn)"><div class="row"><b>🔧 Montaż: ${c.busy.n}</b><b class="tm o" data-end="${c.busy.end}"></b></div><div class="bar"><i data-s="${c.busy.start}" data-e="${c.busy.end}"></i></div><button class="cy" style="margin-top:8px" onclick="rushCar(${sel})">⚡ Przyspiesz · ${fmt(Math.ceil((c.busy.end-now())/125))}</button></div>`;
   if(!S.g34)h+=`<div class="card" style="border-color:var(--cy)"><div class="row"><b>🆕 Nowy system tuningu</b><span><button onclick="__tun.guide()">📖 Poradnik</button> <button onclick="S.g34=1;render()">✕</button></span></div><p class="m" style="margin:6px 0 0">Części mają teraz wymagania i wąskie gardła (paliwo, chłodzenie, sprzęgło, opony). Doradca mechanika podpowie, co ogranicza Twoje auto.</p></div>`;
   const dyBtn=`<button class="cy" ${S.up.dyno?'':'disabled'} onclick="dyno()">📈 Hamownia${S.up.dyno?'':' (kup w Warsztacie)'}</button>`;
   const tnBtn=(S.up.dyno&&x.hw!==T.NOHW&&!x.tuneOK)?`<button class="pri" onclick="__tun.tune()">🎛 Strój mapę · ${fmt(T.tuneCost(c))}</button>`:'';
@@ -1368,7 +1393,7 @@ window.__EN_EXTRA={
  <p class="m" style="margin:8px 0">Seryjnie: <b>${x0.whp} KM</b> na kołach → Teraz: <b class="g">${x.whp} KM</b> (<span class="${x.whp>=x0.whp?'g':'r'}">${x.whp>=x0.whp?'+':'−'}${Math.abs(x.whp-x0.whp)}</span>)<br>Moment silnika: <b>${x.nm} Nm</b> · 0–100: <b>${x.t.toFixed(1)} s</b></p>
  <div class="row" style="justify-content:flex-end;gap:8px">${tn}<button class="pri" onclick="closeModal()">Zamknij</button></div>`);
   const L={l3:s0.tq,l0:s0.hp,l2:a.tq,l1:a.hp};let t=rmo()?1:0;
-  const f=()=>{if(!$('#l1'))return;t=Math.min(1,t+.02*dtf('d')*60);const k=Math.max(1,Math.floor(t*N));Object.keys(L).forEach(id=>$('#'+id).setAttribute('points',pts(L[id],k)));if(t<1){beep(150+t*500,.03,'sawtooth');requestAnimationFrame(f)}};f()};
+  const f=()=>{if(!$('#l1'))return;t=Math.min(1,t+.0075*dtf('d')*60);const k=Math.max(1,Math.floor(t*N));Object.keys(L).forEach(id=>$('#'+id).setAttribute('points',pts(L[id],k)));if(t<1){beep(150+t*500,.03,'sawtooth');requestAnimationFrame(f)}};f()};
  /* ---- strojenie mapy na hamowni ---- */
  function tune(){const c=S.cars[sel],x=calc(c);
   if(!S.up.dyno){toast('🔒 Kup hamownię w Warsztacie');return}
@@ -1393,7 +1418,7 @@ window.__EN_EXTRA={
    ['Po zmianach strój mapę na hamowni','(+2–3.5% mocy, mniejsze ryzyko spalania stukowego). Każda zmiana sprzętu unieważnia strojenie.'],
    ['Ryzyko awarii','to szansa, że silnik padnie przed wyścigiem. Koszt naprawy zależy od wartości auta.'],
    ['Usterki części','w trakcie wyścigu może zepsuć się losowa część (sprzęgło, hamulce, zawieszenie, turbo…). Im bardziej przeciążone auto, tym większa szansa. Bez serwisu auto nie wystartuje w następnym wyścigu.'],
-   ['Mechanik tuningowy','skraca montaż i serwis, zmniejsza ryzyko usterek i obniża koszt strojenia mapy. Zatrudnisz go na górze zakładki Tuning.']];
+   ['Tuner','pracownik od strojenia: sam stroi klientów VIP na hamowni, skraca montaż i serwis, zmniejsza ryzyko usterek i obniża koszt strojenia mapy. Zatrudnisz go w zakładkach Pracownicy, Tuning i Zlecenia.']];
   modal(`<h3>📖 Poradnik mechanika</h3><p class="m" style="margin-top:0">Zasady tuningu oparte na wiedzy z forów i artykułów motoryzacyjnych:</p><ol class="m gd">${P.map(p=>`<li><b>${p[0]}</b> ${p[1]}</li>`).join('')}</ol><button class="pri" style="width:100%" onclick="closeModal();render()">Zamknij</button>`)}
  T.go=go;T.tune=tune;T.guide=guide;T.CATS=CATS;T.advice=advice;T.best=best;T.curves=curves;
 })();
@@ -1416,14 +1441,17 @@ function dayTip(){const st=startStr();return'Dzień '+S.day+' · nowy dzień co 
 window.__EN_EXTRA=Object.assign(window.__EN_EXTRA||{},{"Dzień w grze trwa": "A game day lasts", "24 godziny": "24 hours", "i liczy się naprawdę – także gdy gra jest zamknięta (licznik 📅 u góry).": "and it counts for real – even when the game is closed (the 📅 counter at the top).", "Czynsz i pensje naliczają się raz na dzień, za najwyżej 1 dzień nieobecności.": "Rent and salaries are charged once a day, for at most 1 day of absence.", "Dzień w grze": "Game day", "Warsztat działa od": "Workshop open since", "Następny dzień za": "Next day in", "Czas do następnego dnia": "Time until the next day", "nowy dzień co 24 h": "a new day every 24 h", "warsztat działa od": "workshop open since", "dni": "days", "dzień": "day", "📅 Nie było Cię": "📅 You were away for", "· koszty naliczono za": "· costs charged for", ", który będzie tam pracował automatycznie.": " who will work there automatically."});
 </script>
 <script>
-/* ===== v36: Mechanik tuningowy (zatrudnianie w Tuningu) + losowe usterki części w wyścigach i serwis ===== */
-/* dane mechanika: pensja (zł/dzień), mnożnik czasu montażu i serwisu, bonus za specjalizację, mniejsze ryzyko usterki, zniżka na strojenie i serwis */
+/* ===== v37: Tuner (pracownik od strojenia) + losowe usterki części w wyścigach i serwis + karta ryzyka ===== */
+/* dane tunera: pensja (zł/dzień), mnożnik czasu montażu i serwisu, bonus za specjalizację, mniejsze ryzyko usterki, zniżka na strojenie i serwis */
 const T36={
  WG:[0,100,170,260,400,600],
  TM:[1,.85,.72,.6,.5,.4],
  SPM:.8,
  REL:[0,.08,.16,.24,.32,.4],
  DIS:[0,.05,.1,.15,.2,.25],
+ /* auto-strojenie klientów VIP na hamowni: czas na jednego klienta [s] i mnożnik premii (specjalizacja „Silnik i doładowanie”: −20% czasu, +10% premii) */
+ AUMS:[0,90,70,55,40,30],
+ AUMU:[0,.9,1.1,1.3,1.5,1.7],
  SP:[['🔩 Silnik i doładowanie',['air','exh','chip','cams','turbo','inter','fuel','int']],
      ['🧊 Napęd i chłodzenie',['cool','clu','lsd']],
      ['🛞 Zawieszenie i hamulce',['susp','stab','brk','pad','whl']],
@@ -1434,7 +1462,7 @@ const T36={
      ['turbo','Turbosprężarka',2200,120],['exh','Układ wydechowy',500,35],['lsd','Mechanizm różnicowy',1000,80]]
 };
 const t36spec=k=>T36.SP.findIndex(g=>g[1].indexOf(k)>=0);
-/* pensja mechanika wchodzi do kosztów dnia (statystyki, pętla dnia, premie) */
+/* pensja tunera wchodzi do kosztów dnia (statystyki, pętla dnia, premie) */
 function tunW(){return(S&&S.tuner&&S.tuner.wage)||0}
 /* mnożnik czasu montażu danej części (używa go instT) */
 function tunMul(o){try{const t=S&&S.tuner;if(!t)return 1;let m=T36.TM[t.stars]||1;const sl=SLOTS.find(s=>s.o.indexOf(o)>=0);if(sl&&t36spec(sl.k)===t.spec)m*=T36.SPM;return m}catch(e){return 1}}
@@ -1442,29 +1470,56 @@ function tunMul(o){try{const t=S&&S.tuner;if(!t)return 1;let m=T36.TM[t.stars]||
  const T=window.__tun,cl=(v,a,b)=>Math.min(b,Math.max(a,v)),pc=v=>Math.round(v*100);
  const carName=c=>{const b=CARS.find(x=>x.id===c.id);return b?b.n:''};
  let RC=null;                                    /* wyścig w toku: {c,t} */
- /* ---------- kandydaci na mechanika ---------- */
+ const auMs=t=>Math.round(T36.AUMS[t.stars]*(t.spec===0?.8:1))*1000;
+ const auMu=t=>T36.AUMU[t.stars]*(t.spec===0?1.1:1);
+ /* ---------- kandydaci na tunera ---------- */
  function genTc(){const rp=(S&&S.rep)||0,out=[],nm=NM.slice().sort(()=>Math.random()-.5);
   for(let i=0;i<3+(rp>40?1:0);i++){const r=Math.random()+Math.min(.3,rp/300),s=r<.3?1:r<.55?2:r<.78?3:r<.93?4:5;
    out.push({id:'t'+i+Math.random().toString(36).slice(2,8),name:nm[i%nm.length],stars:s,wage:T36.WG[s],fee:T36.WG[s]*5,spec:Math.floor(Math.random()*4)})}
   return out}
  function tcands(){if(!Array.isArray(S.tcand)||!S.tcand.length||!(S.tcc>now())){S.tcand=genTc();S.tcc=now()+30*60000}return S.tcand}
- const effTxt=c=>`Czas montażu i serwisu −${pc(1-T36.TM[c.stars])}% · w specjalizacji −${pc(1-T36.TM[c.stars]*T36.SPM)}% · usterki −${pc(T36.REL[c.stars])}% · koszt strojenia i serwisu −${pc(T36.DIS[c.stars])}% · ${fmt(c.wage)}/dzień`;
- const candT=c=>`<div class="row" style="margin:8px 0;padding-bottom:8px;border-bottom:1px solid #ffffff14;align-items:flex-start"><span style="flex:1;min-width:170px"><b>${c.name}</b> <span style="color:var(--warn)">${starS(c.stars)}</span> <span class="tag">${T36.SP[c.spec][0]}</span><br><span class="m">${effTxt(c)}</span></span><button class="cy" onclick="__t36.hire('${c.id}')">Zatrudnij · ${fmt(c.fee)}</button></div>`;
- function hireUI(){if(S.tuner){toast('👷 Najpierw zwolnij obecnego mechanika');return}
-  modal(`<h3>👷 Mechanik tuningowy</h3><p class="m" style="margin-top:0">Wybierz kandydata. Pensja jest płatna raz dziennie razem z kosztami warsztatu. Nowi kandydaci pojawiają się co 30 minut.</p>${tcands().map(candT).join('')}<div class="row" style="margin-top:10px;justify-content:flex-end"><button onclick="closeModal()">Zamknij</button></div>`)}
- function hire(id){const c=(S.tcand||[]).find(x=>x.id===id);if(!c)return;if(S.tuner){toast('👷 Najpierw zwolnij obecnego mechanika');return}
-  ask(`Czy chcesz zatrudnić mechanika tuningowego <b>${c.name}</b> (${starS(c.stars)}) za <b>${fmt(c.fee)}</b>? Pensja ${fmt(c.wage)}/dzień.`,()=>{
+ const effTxt=c=>`Czas montażu i serwisu −${pc(1-T36.TM[c.stars])}% · w specjalizacji −${pc(1-T36.TM[c.stars]*T36.SPM)}% · usterki −${pc(T36.REL[c.stars])}% · koszt strojenia i serwisu −${pc(T36.DIS[c.stars])}% · auto-strojenie VIP ×${auMu(c).toFixed(1)} w ${Math.round(auMs(c)/1000)} s · ${fmt(c.wage)}/dzień`;
+ const candT=c=>`<div class="row" style="margin:8px 0;padding-bottom:8px;border-bottom:1px solid #ffffff14;align-items:flex-start"><span style="flex:1;min-width:170px"><b>${c.name}</b> <span style="color:var(--warn)">${starS(c.stars)}</span> <span class="tag">${T36.SP[c.spec][0]}</span><br><span class="m">${effTxt(c)}</span></span><button class="cy" onclick="__t37.hire('${c.id}')">Zatrudnij · ${fmt(c.fee)}</button></div>`;
+ function hireUI(){if(S.tuner){toast('👷 Najpierw zwolnij obecnego tunera');return}
+  modal(`<h3>👷 Tuner (strojenie i serwis)</h3><p class="m" style="margin-top:0">Wybierz kandydata. Pensja jest płatna raz dziennie razem z kosztami warsztatu. Nowi kandydaci pojawiają się co 30 minut.</p>${tcands().map(candT).join('')}<div class="row" style="margin-top:10px;justify-content:flex-end"><button onclick="closeModal()">Zamknij</button></div>`)}
+ function hire(id){const c=(S.tcand||[]).find(x=>x.id===id);if(!c)return;if(S.tuner){toast('👷 Najpierw zwolnij obecnego tunera');return}
+  ask(`Czy chcesz zatrudnić tunera <b>${c.name}</b> (${starS(c.stars)}) za <b>${fmt(c.fee)}</b>? Pensja ${fmt(c.wage)}/dzień.`,()=>{
    if(S.tuner)return;if(S.cash<c.fee){toast('❌ Za mało gotówki');return}
-   S.cash-=c.fee;S.tuner={id:c.id,name:c.name,stars:c.stars,wage:c.wage,spec:c.spec};S.tcand=(S.tcand||[]).filter(x=>x.id!==c.id);
-   beep(850,.2,'sine');toast('👷 Zatrudniono mechanika tuningowego: '+c.name+' ('+c.stars+'★)');render()})}
+   S.cash-=c.fee;S.tuner={id:c.id,name:c.name,stars:c.stars,wage:c.wage,spec:c.spec,auto:1,job:null,free:now()};S.tcand=(S.tcand||[]).filter(x=>x.id!==c.id);
+   beep(850,.2,'sine');toast('👷 Zatrudniono tunera: '+c.name+' ('+c.stars+'★)');render()})}
  function fireAsk(){const t=S.tuner;if(!t)return;
-  modal(`<h3>Zwolnić mechanika?</h3><p>Czy na pewno chcesz zwolnić <b>${t.name}</b> (${starS(t.stars)})? Opłata za zatrudnienie nie jest zwracana.</p><div class="row"><button onclick="closeModal()">Anuluj</button><button class="pri" onclick="closeModal();__t36.fire()">Zwolnij</button></div>`)}
- function fire(){const t=S.tuner;if(!t)return;S.tuner=null;beep(300,.15,'sine');toast('👷 Zwolniono mechanika tuningowego: '+t.name);render()}
- /* ---------- karta mechanika (Tuning) i skrót w zakładce Pracownicy ---------- */
+  modal(`<h3>Zwolnić tunera?</h3><p>Czy na pewno chcesz zwolnić <b>${t.name}</b> (${starS(t.stars)})? Opłata za zatrudnienie nie jest zwracana.</p><div class="row"><button onclick="closeModal()">Anuluj</button><button class="pri" onclick="closeModal();__t37.fire()">Zwolnij</button></div>`)}
+ function fire(){const t=S.tuner;if(!t)return;S.tuner=null;beep(300,.15,'sine');toast('👷 Zwolniono tunera: '+t.name);render()}
+ function autoTog(){const t=S.tuner;if(!t)return;t.auto=t.auto===0?1:0;if(t.auto===0)t.job=null;else t.free=Math.max(t.free||0,now());beep(600,.08,'sine');render()}
+ /* ---------- karta tunera (Pracownicy, Tuning) ---------- */
  function tunerCard(){const t=S.tuner;
-  if(!t)return`<div class="card" style="border-color:#ffffff30"><div class="row"><b>👷 Mechanik tuningowy</b><button class="cy" onclick="__t36.hireUI()">Zatrudnij mechanika</button></div><p class="m" style="margin:6px 0 0">Zatrudnij specjalistę: skróci montaż części i serwis, zmniejszy szansę usterki podczas wyścigu i obniży koszt strojenia mapy oraz serwisu.</p></div>`;
-  const s=t.stars;
-  return`<div class="card" style="border-color:var(--cy)"><div class="row"><b>👷 Mechanik tuningowy</b><button onclick="__t36.fireAsk()">Zwolnij</button></div><div class="row" style="justify-content:flex-start;gap:6px;margin-top:4px"><b>${t.name}</b><span style="color:var(--warn)">${starS(s)}</span><span class="tag">${T36.SP[t.spec][0]}</span></div><div style="display:flex;flex-wrap:wrap;gap:4px 6px;margin:8px 0 2px"><span class="ef">Czas montażu i serwisu <b>−${pc(1-T36.TM[s])}%</b></span><span class="ef">W specjalizacji <b>−${pc(1-T36.TM[s]*T36.SPM)}%</b></span><span class="ef">Ryzyko usterki <b>−${pc(T36.REL[s])}%</b></span><span class="ef">Koszt strojenia i serwisu <b>−${pc(T36.DIS[s])}%</b></span></div><p class="m" style="margin:6px 0 0">Pensja ${fmt(t.wage)}/dzień (płatna razem z kosztami dnia).</p></div>`}
+  if(!t)return`<div class="card" style="border-color:#ffffff30"><div class="row"><b>👷 Tuner</b><button class="cy" onclick="__t37.hireUI()">Zatrudnij tunera</button></div><p class="m" style="margin:6px 0 0">Pracownik od strojenia: sam stroi klientów VIP na hamowni (bez minigry), skraca montaż części i serwis, zmniejsza szansę usterki podczas wyścigu i obniża koszt strojenia mapy oraz serwisu.</p></div>`;
+  const s=t.stars,au=t.auto!==0;
+  return`<div class="card" style="border-color:var(--cy)"><div class="row"><b>👷 Tuner</b><button onclick="__t37.fireAsk()">Zwolnij</button></div><div class="row" style="justify-content:flex-start;gap:6px;margin-top:4px"><b>${t.name}</b><span style="color:var(--warn)">${starS(s)}</span><span class="tag">${T36.SP[t.spec][0]}</span></div><div style="display:flex;flex-wrap:wrap;gap:4px 6px;margin:8px 0 2px"><span class="ef">Czas montażu i serwisu <b>−${pc(1-T36.TM[s])}%</b></span><span class="ef">W specjalizacji <b>−${pc(1-T36.TM[s]*T36.SPM)}%</b></span><span class="ef">Ryzyko usterki <b>−${pc(T36.REL[s])}%</b></span><span class="ef">Koszt strojenia i serwisu <b>−${pc(T36.DIS[s])}%</b></span><span class="ef">Auto-strojenie VIP <b>×${auMu(t).toFixed(1)}</b> w ${Math.round(auMs(t)/1000)} s</span></div><div class="row" style="margin-top:8px"><span class="m">Auto-strojenie klientów VIP: <b>${au?'włączone':'wyłączone'}</b></span><button class="${au?'':'cy'}" onclick="__t37.autoTog()">${au?'Wyłącz':'Włącz'}</button></div><p class="m" style="margin:6px 0 0">Pensja ${fmt(t.wage)}/dzień (płatna razem z kosztami dnia).</p></div>`}
+ /* ---------- Zlecenia: pasek tunera nad listą VIP ---------- */
+ function strip(){const t=S.tuner,q=(S.vq||[]).length;
+  if(!t)return`<div class="card" style="border-color:#ffffff30"><div class="row"><b>👷 Tuner</b><button class="cy" onclick="__t37.hireUI()">Zatrudnij</button></div><p class="m" style="margin:6px 0 0">Strojenie klientów VIP na hamowni zrobi za Ciebie, a do tego skróci montaż i serwis.</p></div>`;
+  const st=t.auto===0?'Auto-strojenie VIP wyłączone':t.job?'Stroi klienta VIP na hamowni…':q?'Czeka na swoją kolej…':'Czeka na klientów VIP';
+  return`<div class="card" style="border-color:var(--cy)"><div class="row"><b>👷 Tuner: ${t.name} <span style="color:var(--warn)">${starS(t.stars)}</span></b><button onclick="view='tune';render()">Tuning</button></div><p class="m" style="margin:6px 0 0">${st}</p></div>`}
+ vipPanel=function(){const q=S.vq||[],t=S.tuner;let h=strip();if(!q.length)return h;
+  return h+`<h3>👑 Klienci VIP czekają na strojenie</h3><div class='grid'>${q.map(j=>{const w=t&&t.job&&t.job.id===j.id;
+   return`<div class='card' style='border-color:#c9a227'><div class='row'><b>${j.car}</b><b class='tm o' data-end='${j.exp}'></b></div><p class='m'>Strojenie na hamowni (3 próby). Bazowa premia: <b>${fmt(j.base)}</b> · idealne trafienie ×2,5 + napiwek. Seria: <b>${S.vs||0}</b> (rekord ${S.vb||0}).</p>${w?`<div class='row'><span class='m'>👷 ${t.name} stroi tego klienta</span><b class='tm o' data-end='${t.job.end}'></b></div><div class='bar'><i data-s='${t.job.start}' data-e='${t.job.end}'></i></div>`:''}<button class='pri' style='width:100%;margin-top:8px' data-id='${j.id}' onclick='qteStart(this.dataset.id)'>🎚️ Stroić!${w?' (przejmij)':''}</button></div>`}).join('')}</div>`};
+ /* ---------- auto-strojenie VIP (tick, także w pracy w tle) ---------- */
+ function autoVip(r,s){const t=S.tuner;if(!t||t.auto===0||!Array.isArray(S.vq))return 0;if(!S.vq.length&&!t.job)return 0;
+  let ch=0;const n=now();
+  for(let g=0;g<8;g++){
+   if(t.job){const j=S.vq.find(x=>x.id===t.job.id);
+    if(!j||(typeof QT!=='undefined'&&QT&&QT.j&&QT.j.id===j.id)){t.job=null;ch=1;continue}
+    if(t.job.end>n)break;
+    const pay=Math.round(j.base*auMu(t));S.vq=S.vq.filter(x=>x!==j);gain(pay,15,1);t.free=t.job.end;t.job=null;ch=1;
+    const m='🎚️ Tuner '+t.name+': dostrojono '+j.car+' na hamowni: +'+fmt(pay);r.push(m);logEv(m);if(!s)toast(m);continue}
+   const c=S.vq.filter(x=>!(typeof QT!=='undefined'&&QT&&QT.j&&QT.j.id===x.id)).sort((a,b)=>a.exp-b.exp)[0];
+   if(!c)break;
+   const st=Math.max(t.free||0,c.exp-600000),d=auMs(t);
+   if(st+d>c.exp)break;
+   t.job={id:c.id,start:st,end:st+d};ch=1}
+  return ch}
+ const _qs=qteStart;qteStart=function(id){const t=S.tuner;if(t&&t.job&&t.job.id===id){t.job=null;t.free=now()}_qs(id)};
  /* ---------- koszty i czasy serwisu ---------- */
  const svcCost=c=>Math.round(c.brk.cost*(1-(S.tuner?T36.DIS[S.tuner.stars]:0))/10)*10;
  const mulK=k=>{const t=S.tuner;if(!t)return 1;let m=T36.TM[t.stars];if(t36spec(k)===t.spec)m*=T36.SPM;return m};
@@ -1474,7 +1529,7 @@ function tunMul(o){try{const t=S&&S.tuner;if(!t)return 1;let m=T36.TM[t.stars]||
   return{clu:cl((1-x.slip)/.25,0,1),cool:cl(x.over*2,0,1),brk:cl(x.bfade/10,0,1),pad:cl(x.bfade/14,0,1),
    susp:cl((x.ratio-1.3)/.7,0,1)*(P.susp===undefined?1:.5),whl:cl((1-x.qn-.1)*2.5,0,1),fuel:cl(x.fuelLost/(.12*x.b.hp),0,1),
    turbo:forced?cl((x.ratio-1.25)/.6,0,1)*(P.turbo===1?.6:1):-1,exh:cl((x.ratio-1.4)/.8,0,1)*.6*(P.exh===undefined?1:.6),lsd:cl((x.ratio-1.35)/.8,0,1)*.6*(P.lsd===undefined?1:.6)}}
- /* raw=true: bez ochrony pierwszych dwóch wyścigów (do testów) */
+ /* raw=true: bez ochrony pierwszych dwóch wyścigów (do testów i karty ryzyka) */
  function pBrk(c,raw){if(!raw&&(S.rc36||0)<2)return 0;const x=T.calc(c),s=stress(c,x),m=Math.max(0,...Object.values(s));
   let p=cl(.035+.08*m+.10*x.risk+Math.max(0,x.ratio-1)*.03,.03,.30);if(S.tuner)p*=1-T36.REL[S.tuner.stars];return p}
  function pickBrk(c){const x=T.calc(c),s=stress(c,x),ws=[];
@@ -1483,10 +1538,20 @@ function tunMul(o){try{const t=S&&S.tuner;if(!t)return 1;let m=T36.TM[t.stars]||
   const b=w0[0],k=b[0],sl=T.slot(k),i=(c.parts||{})[k],o=sl&&i!==undefined?sl.o[i]:null,t=T.tier(c);
   return{k,n:o&&o.n?o.n:b[1],cost:Math.round((b[2]*t+(o?(o.p0||o.p||0)*t*.3:0))*rnd(.9,1.15)/10)*10,sec:Math.round(b[3]*(.7+.3*t))}}
  function roll(c){return Math.random()<pBrk(c)?pickBrk(c):null}
+ /* ---------- karta ryzyka na górze zakładki Wyścigi ---------- */
+ function riskCard(c){if(!c)return'';const x=T.calc(c),s=stress(c,x),pe=x.pFail,pr=pBrk(c,true),pn=pBrk(c),prot=Math.max(0,2-(S.rc36||0)),t=S.tuner,tot=1-(1-pe)*(1-pn),
+   col=p=>p<.05?'g':p<.15?'':'r',sty=p=>p>=.05&&p<.15?' style="color:var(--warn)"':'',pct=p=>p<.005?'0%':(p<.1?(p*100).toFixed(1):pc(p))+'%',
+   top=Object.entries(s).filter(e=>e[1]>.05).sort((a,b)=>b[1]-a[1])[0],tn=top?(T36.BK.find(b=>b[0]===top[0])||[])[1]:'';
+  return`<div class="card" style="border-color:${tot>=.15?'var(--red)':tot>=.05?'var(--warn)':'#ffffff30'}"><div class="row"><b>🎲 Ryzyko uszkodzenia auta w wyścigu</b><span class="tag">${carName(c)}</span></div>
+<div class="row" style="margin:8px 0 2px"><span>💥 Awaria silnika przed startem</span><b class="${col(pe)}"${sty(pe)}>${pct(pe)}</b></div><p class="m" style="margin:0 0 6px">Wpisowe nie zostanie pobrane, a naprawa silnika kosztuje około <b>${fmt(T.repair(c))}</b>.</p>
+<div class="row" style="margin:4px 0 2px"><span>🔧 Usterka części w trakcie wyścigu</span><b class="${col(pn)}"${sty(pn)}>${pct(pn)}</b></div><p class="m" style="margin:0 0 6px">Auto wymaga serwisu, zanim wystartuje w następnym wyścigu.${prot>0?` <span class="g">Ochrona początkującego: jeszcze ${prot} ${prot===1?'wyścig':'wyścigi'} bez usterek części (potem ${pct(pr)}).</span>`:''}</p>
+<div class="row" style="margin:4px 0"><b>Razem: coś się zepsuje z szansą</b><b class="${col(tot)}"${sty(tot)}>${pct(tot)}</b></div>
+<div style="display:flex;flex-wrap:wrap;gap:4px 6px;margin:6px 0 0">${tn?`<span class="ef">Najbardziej obciążone: <b>${tn}</b> (${pc(top[1])}%)</span>`:`<span class="ef">Brak przeciążonych podzespołów</span>`}${t?`<span class="ef">👷 Tuner: usterki <b>−${pc(T36.REL[t.stars])}%</b></span>`:`<span class="ef">Tuner zmniejsza ryzyko usterek o 8–40%</span>`}</div>
+<p class="m" style="margin:6px 0 0">Zmniejsz ryzyko: mocniejsze chłodzenie i hamulce, lepsze sprzęgło i opony, kute wnętrze silnika, strojenie mapy na hamowni.</p></div>`}
  /* ---------- kartka usterki / serwisu (Tuning i Wyścigi) ---------- */
  function brkCard(c){if(!c||!c.brk)return'';const ix=S.cars.indexOf(c),b=c.brk;
-  if(c.svc)return`<div class="card" style="border-color:var(--warn)"><div class="row"><b>🛠 Serwis: ${b.n}</b><b class="tm o" data-end="${c.svc.end}"></b></div><div class="bar"><i data-s="${c.svc.start}" data-e="${c.svc.end}"></i></div><button class="cy" style="margin-top:8px" onclick="__t36.rush(${ix})">⚡ Przyspiesz · ${fmt(Math.ceil((c.svc.end-now())/500))}</button></div>`;
-  return`<div class="card" style="border-color:var(--red)"><div class="row"><b>💥 Usterka: ${b.n}</b><span class="tag">wymaga serwisu</span></div><p class="m" style="margin:6px 0">Auto nie wystartuje w wyścigu, dopóki część nie zostanie naprawiona. Możesz też zamontować nową część tego typu.</p><button class="pri" style="width:100%" onclick="__t36.svcAsk(${ix})">🛠 Serwis · ${fmt(svcCost(c))} · ${mmss(svcMs(c)/1000)}</button></div>`}
+  if(c.svc)return`<div class="card" style="border-color:var(--warn)"><div class="row"><b>🛠 Serwis: ${b.n}</b><b class="tm o" data-end="${c.svc.end}"></b></div><div class="bar"><i data-s="${c.svc.start}" data-e="${c.svc.end}"></i></div><button class="cy" style="margin-top:8px" onclick="__t37.rush(${ix})">⚡ Przyspiesz · ${fmt(Math.ceil((c.svc.end-now())/125))}</button></div>`;
+  return`<div class="card" style="border-color:var(--red)"><div class="row"><b>💥 Usterka: ${b.n}</b><span class="tag">wymaga serwisu</span></div><p class="m" style="margin:6px 0">Auto nie wystartuje w wyścigu, dopóki część nie zostanie naprawiona. Możesz też zamontować nową część tego typu.</p><button class="pri" style="width:100%" onclick="__t37.svcAsk(${ix})">🛠 Serwis · ${fmt(svcCost(c))} · ${mmss(svcMs(c)/1000)}</button></div>`}
  function svcAsk(ix){const c=S.cars[ix];if(!c||!c.brk)return;
   if(c.svc){toast('🛠 Serwis już trwa');return}
   if(c.busy&&c.busy.k===c.brk.k){toast('⏳ Montaż tej części już trwa');return}
@@ -1495,14 +1560,14 @@ function tunMul(o){try{const t=S&&S.tuner;if(!t)return 1;let m=T36.TM[t.stars]||
    if(!S.cars.includes(c)||!c.brk||c.svc)return;if(S.cash<cost){toast('❌ Za mało gotówki');return}
    S.cash-=cost;c.svc={start:now(),end:now()+ms};beep(700,.12,'sawtooth');toast('🛠 Serwis rozpoczęty: '+c.brk.n+' ('+mmss(ms/1000)+')');render()})}
  function rushSvc(ix){const c=S.cars[ix];if(!c||!c.svc)return;
-  ask(`Czy chcesz przyspieszyć serwis za <b>${fmt(Math.ceil((c.svc.end-now())/500))}</b>?`,()=>{
-   if(!c.svc)return;const q=Math.ceil((c.svc.end-now())/500);if(S.cash<q){toast('❌ Za mało gotówki');return}
+  ask(`Czy chcesz przyspieszyć serwis za <b>${fmt(Math.ceil((c.svc.end-now())/125))}</b>?`,()=>{
+   if(!c.svc)return;const q=Math.ceil((c.svc.end-now())/125);if(S.cash<q){toast('❌ Za mało gotówki');return}
    S.cash-=q;c.svc.end=now();beep(800,.15);tick()})}
  function needSvc(c){const ix=S.cars.indexOf(c);
-  modal(`<h3>🔧 Auto wymaga serwisu</h3><p><b>${carName(c)}</b> nie wystartuje – uszkodzone: <b>${c.brk.n}</b>.</p>${c.svc?`<p class="m">Serwis trwa: <b class="tm o" data-end="${c.svc.end}"></b></p>`:`<p class="m">Koszt serwisu: <b>${fmt(svcCost(c))}</b> · czas ${mmss(svcMs(c)/1000)}</p>`}<div class="row"><button onclick="closeModal()">Zamknij</button>${c.svc?`<button class="cy" onclick="closeModal();__t36.rush(${ix})">⚡ Przyspiesz · ${fmt(Math.ceil((c.svc.end-now())/500))}</button>`:`<button class="pri" onclick="closeModal();__t36.svcAsk(${ix})">🛠 Serwis · ${fmt(svcCost(c))}</button>`}</div>`)}
+  modal(`<h3>🔧 Auto wymaga serwisu</h3><p><b>${carName(c)}</b> nie wystartuje – uszkodzone: <b>${c.brk.n}</b>.</p>${c.svc?`<p class="m">Serwis trwa: <b class="tm o" data-end="${c.svc.end}"></b></p>`:`<p class="m">Koszt serwisu: <b>${fmt(svcCost(c))}</b> · czas ${mmss(svcMs(c)/1000)}</p>`}<div class="row"><button onclick="closeModal()">Zamknij</button>${c.svc?`<button class="cy" onclick="closeModal();__t37.rush(${ix})">⚡ Przyspiesz · ${fmt(Math.ceil((c.svc.end-now())/125))}</button>`:`<button class="pri" onclick="closeModal();__t37.svcAsk(${ix})">🛠 Serwis · ${fmt(svcCost(c))}</button>`}</div>`)}
  /* ---------- wyścigi: blokada startu, losowanie usterki po wyścigu ---------- */
  const brkLine=c=>{const p=pBrk(c);if(p<.01)return'';const t=S.tuner;
-  return`<p class="m"${p>=.15?' style="color:var(--warn)"':''}>🔧 Ryzyko usterki części w trakcie wyścigu: <b>${pc(p)}%</b>${t?` · <span class="g">mechanik −${pc(T36.REL[t.stars])}%</span>`:''}</p>`};
+  return`<p class="m"${p>=.15?' style="color:var(--warn)"':''}>🔧 Ryzyko usterki części w trakcie wyścigu: <b>${pc(p)}%</b>${t?` · <span class="g">tuner −${pc(T36.REL[t.stars])}%</span>`:''}</p>`};
  function started(c){const bg=$('#modalbg'),h=$('#modal h3');if(bg&&bg.style.display==='flex'&&!/Awaria silnika/.test(h?h.textContent:''))RC={c,t:now()};else RC=null}
  const _r36=race;race=function(i){const c=S.cars[sel];if(c&&c.brk){needSvc(c);return}RC=null;_r36(i);if(c)started(c)};
  const _t36=trackRace;trackRace=function(i){const c=S.cars[sel];if(c&&c.brk){needSvc(c);return}RC=null;_t36(i);if(c)started(c)};
@@ -1512,35 +1577,393 @@ function tunMul(o){try{const t=S&&S.tuner;if(!t)return 1;let m=T36.TM[t.stars]||
  function addBrk(h){const R=RC;RC=null;if(!R||now()-R.t>600000||!S.cars.includes(R.c))return h;
   const c=R.c,b=roll(c);S.rc36=(S.rc36||0)+1;if(!b)return h;
   c.brk=b;c.svc=null;beep(140,.4,'sawtooth');logEv('💥 Awaria: '+b.n+' · '+carName(c));
-  const box=`<div style="margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--red);background:#ff2d5518"><b>💥 Awaria w trakcie wyścigu!</b><p class="m" style="margin:4px 0 8px">Uszkodzone: <b>${b.n}</b>. Auto nie wystartuje w następnym wyścigu bez serwisu.</p><button class="cy" style="width:100%" onclick="closeModal();__t36.svcAsk(${S.cars.indexOf(c)})">🛠 Serwis · ${fmt(svcCost(c))} · ${mmss(svcMs(c)/1000)}</button></div>`;
+  const box=`<div style="margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--red);background:#ff2d5518"><b>💥 Awaria w trakcie wyścigu!</b><p class="m" style="margin:4px 0 8px">Uszkodzone: <b>${b.n}</b>. Auto nie wystartuje w następnym wyścigu bez serwisu.</p><button class="cy" style="width:100%" onclick="closeModal();__t37.svcAsk(${S.cars.indexOf(c)})">🛠 Serwis · ${fmt(svcCost(c))} · ${mmss(svcMs(c)/1000)}</button></div>`;
   const j=h.lastIndexOf('<button');return j<0?h+box:h.slice(0,j)+box+h.slice(j)}
- /* potwierdzenie montażu: dopisujemy czas (z uwzględnieniem mechanika) */
+ /* potwierdzenie montażu: dopisujemy czas (z uwzględnieniem tunera) */
  function insNote(h){const f=window.__ins36,sl=T.slot(f.k),o=sl&&sl.o[f.oi];if(!o)return h;
-  const ms=T.instT(o),m=tunMul(o),note=`<br><span class="m">⏱ Czas montażu: <b>${mmss(ms/1000)}</b>${S.tuner?' · mechanik −'+pc(1-m)+'%':''}</span>`,
+  const ms=T.instT(o),m=tunMul(o),note=`<br><span class="m">⏱ Czas montażu: <b>${mmss(ms/1000)}</b>${S.tuner?' · tuner −'+pc(1-m)+'%':''}</span>`,
    i=h.indexOf('<div class="wn">'),j=i>0?i:h.indexOf('</p>');return j<0?h:h.slice(0,j)+note+h.slice(j)}
  const _md36=modal;modal=function(h){try{if(typeof h==='string'){if(window.__ins36&&h.indexOf('Potwierdzenie zakupu')>0)h=insNote(h);else if(RC&&/^<h3>[^<]*(Wygrana|Przegrana)/.test(h))h=addBrk(h)}}catch(e){}return _md36(h)};
  const _in36=install;install=function(k,oi){const c=S.cars[sel];if(c&&c.svc&&c.brk&&c.brk.k===k){toast('🛠 Ta część jest właśnie w serwisie');return}window.__ins36={k,oi};try{_in36(k,oi)}finally{window.__ins36=null}};
- /* strojenie mapy tańsze z mechanikiem */
+ /* strojenie mapy tańsze z tunerem */
  const _tc=T.tuneCost;T.tuneCost=c=>Math.round(_tc(c)*(1-(S&&S.tuner?T36.DIS[S.tuner.stars]:0))/10)*10;
  /* ---------- widoki ---------- */
  const _vt36=vTune;vTune=function(){const c=S.cars[sel];return brkCard(c)+tunerCard()+_vt36()};
- const _vr36=vRace;vRace=function(){const c=S.cars[sel];return brkCard(c)+_vr36()};
- const _vs36=vStaff;vStaff=function(){const t=S.tuner;
-  return`<div class="card"><div class="row"><b>👷 Mechanik tuningowy</b>${t?`<span><b>${t.name}</b> <span style="color:var(--warn)">${starS(t.stars)}</span></span>`:'<span class="m">brak</span>'}</div><p class="m" style="margin:6px 0">${t?`Pensja ${fmt(t.wage)}/dzień · ${T36.SP[t.spec][0]}`:'Zatrudnisz go w zakładce Tuning.'}</p><button class="cy" onclick="view='tune';render()">Przejdź do Tuningu</button></div>`+_vs36()};
- /* ---------- zapis, tick: koniec serwisu, nowa część zamiast uszkodzonej ---------- */
- const _mg36=migrate;migrate=function(){_mg36();if(S.tuner===undefined)S.tuner=null;if(!Array.isArray(S.tcand))S.tcand=[];S.tcc=S.tcc||0;S.rc36=S.rc36||0};
+ const _vr36=vRace;vRace=function(){const c=S.cars[sel];return riskCard(c)+brkCard(c)+_vr36()};
+ const _vs36=vStaff;vStaff=function(){return tunerCard()+_vs36()};
+ /* ---------- zapis, tick: auto-strojenie VIP, koniec serwisu, nowa część zamiast uszkodzonej ---------- */
+ const _mg36=migrate;migrate=function(){_mg36();if(S.tuner===undefined)S.tuner=null;if(S.tuner){const t=S.tuner;if(t.auto===undefined)t.auto=1;if(t.job===undefined)t.job=null;if(t.free===undefined)t.free=now()}if(!Array.isArray(S.tcand))S.tcand=[];S.tcc=S.tcc||0;S.rc36=S.rc36||0};
  const _tk36=tick;tick=function(s){if(!S||!S.cars)return _tk36(s);
-  const pre=S.cars.map(c=>c.busy?c.busy.k:null),r=_tk36(s),n=now();let ch=0;
+  const pre=S.cars.map(c=>c.busy?c.busy.k:null),ev=[],ch0=autoVip(ev,s),r=_tk36(s),n=now();let ch=ch0;ev.forEach(m=>r.push(m));
   S.cars.forEach((c,i)=>{
    if(c.svc&&c.svc.end<=n){const nm=c.brk?c.brk.n:'';c.svc=null;c.brk=null;const m='🛠 '+carName(c)+': serwis zakończony – '+nm+' naprawione';r.push(m);logEv(m);if(!s)toast(m);ch=1}
    else if(c.brk&&pre[i]&&pre[i]===c.brk.k&&!c.busy){const m='🔧 '+carName(c)+': nowa część zastąpiła uszkodzoną – '+c.brk.n;c.brk=null;c.svc=null;r.push(m);logEv(m);if(!s)toast(m);ch=1}});
   if(ch)render();return r};
- window.__t36={T36,hireUI,hire,fireAsk,fire,svcAsk,rush:rushSvc,needSvc,pBrk,roll,pickBrk,stress,svcCost,svcMs,tcands,genTc,brkCard,tunerCard,addBrk,brkLine,
+ window.__t37={T36,hireUI,hire,fireAsk,fire,autoTog,svcAsk,rush:rushSvc,needSvc,pBrk,roll,pickBrk,stress,svcCost,svcMs,tcands,genTc,brkCard,tunerCard,strip,riskCard,autoVip,auMs,auMu,addBrk,brkLine,
   setRC:c=>{RC={c,t:now()}},getRC:()=>RC};
+ window.__t36=window.__t37;
 })();
 </script>
 <script>
-window.__EN_EXTRA=Object.assign(window.__EN_EXTRA||{},{"👷 Mechanik tuningowy": "👷 Tuning mechanic", "Mechanik tuningowy": "Tuning mechanic", "Zatrudnij mechanika": "Hire a mechanic", "Zatrudnij specjalistę: skróci montaż części i serwis, zmniejszy szansę usterki podczas wyścigu i obniży koszt strojenia mapy oraz serwisu.": "Hire a specialist: shorter part installs and service, a lower chance of a breakdown during a race, and cheaper map tuning and service.", "Czas montażu i serwisu": "Install & service time", "W specjalizacji": "In specialty", "w specjalizacji": "in specialty", "Ryzyko usterki": "Breakdown risk", "usterki": "breakdown risk", "Koszt strojenia i serwisu": "Tuning & service cost", "koszt strojenia i serwisu": "tuning & service cost", "(płatna razem z kosztami dnia).": "(paid together with the daily costs).", "🔩 Silnik i doładowanie": "🔩 Engine & boost", "🧊 Napęd i chłodzenie": "🧊 Drivetrain & cooling", "🎨 Nadwozie i wnętrze": "🎨 Body & interior", "Wybierz kandydata. Pensja jest płatna raz dziennie razem z kosztami warsztatu. Nowi kandydaci pojawiają się co 30 minut.": "Choose a candidate. The salary is paid once a day together with the workshop costs. New candidates appear every 30 minutes.", "mechanika tuningowego": "the tuning mechanic", "👷 Zatrudniono mechanika tuningowego:": "👷 Hired tuning mechanic:", "👷 Zwolniono mechanika tuningowego:": "👷 Fired tuning mechanic:", "👷 Najpierw zwolnij obecnego mechanika": "👷 Fire the current mechanic first", "Zwolnić mechanika?": "Fire the mechanic?", "Czy na pewno chcesz zwolnić": "Are you sure you want to fire", "Opłata za zatrudnienie nie jest zwracana.": "The hiring fee is not refunded.", "Zatrudnisz go w zakładce Tuning.": "You can hire him in the Tuning tab.", "Przejdź do Tuningu": "Go to Tuning", "⏱ Czas montażu:": "⏱ Install time:", "mechanik": "mechanic", "💥 Awaria w trakcie wyścigu!": "💥 Breakdown during the race!", "Uszkodzone:": "Damaged:", "Auto nie wystartuje w następnym wyścigu bez serwisu.": "The car will not start the next race without service.", "🛠 Serwis ·": "🛠 Service ·", "🛠 Serwis:": "🛠 Service:", "💥 Usterka:": "💥 Fault:", "wymaga serwisu": "needs service", "Auto nie wystartuje w wyścigu, dopóki część nie zostanie naprawiona. Możesz też zamontować nową część tego typu.": "The car will not start a race until the part is repaired. You can also install a new part of this type.", "🔧 Auto wymaga serwisu": "🔧 The car needs service", "nie wystartuje – uszkodzone:": "cannot start – damaged:", "Serwis trwa:": "Service in progress:", "Koszt serwisu:": "Service cost:", "czas": "time", "Czy chcesz zlecić serwis:": "Do you want to order a service:", "Czas serwisu:": "Service time:", "Do jego końca auto nie wystartuje w wyścigu.": "Until it is done the car will not start a race.", "Czy chcesz przyspieszyć serwis za": "Do you want to speed up the service for", "🛠 Serwis już trwa": "🛠 Service is already in progress", "⏳ Montaż tej części już trwa": "⏳ This part is already being installed", "🛠 Serwis rozpoczęty:": "🛠 Service started:", "🛠 Ta część jest właśnie w serwisie": "🛠 This part is being serviced right now", "serwis zakończony –": "service finished –", "naprawione": "repaired", "nowa część zastąpiła uszkodzoną –": "a new part replaced the damaged one –", "💥 Awaria:": "💥 Breakdown:", "🔧 Ryzyko usterki części w trakcie wyścigu:": "🔧 Chance of a part failure during the race:", "Układ chłodzenia": "Cooling system", "Tarcze i zaciski hamulcowe": "Brake discs and calipers", "Klocki i płyn hamulcowy": "Brake pads and fluid", "Amortyzatory i sprężyny": "Shocks and springs", "Opony i łożyska kół": "Tires and wheel bearings", "Pompa paliwa i wtryski": "Fuel pump and injectors", "Turbosprężarka": "Turbocharger", "Układ wydechowy": "Exhaust system", "Mechanizm różnicowy": "Differential", "Usterki części": "Part failures", "w trakcie wyścigu może zepsuć się losowa część (sprzęgło, hamulce, zawieszenie, turbo…). Im bardziej przeciążone auto, tym większa szansa. Bez serwisu auto nie wystartuje w następnym wyścigu.": "a random part can fail during a race (clutch, brakes, suspension, turbo…). The more overloaded the car, the higher the chance. Without service the car will not start the next race.", "skraca montaż i serwis, zmniejsza ryzyko usterek i obniża koszt strojenia mapy. Zatrudnisz go na górze zakładki Tuning.": "shortens installs and service, lowers the breakdown risk and reduces the cost of map tuning. You can hire him at the top of the Tuning tab.", "Mechanika tuningowego zatrudnisz w zakładce Tuning: skraca montaż i serwis oraz zmniejsza ryzyko usterek. Podczas wyścigu może zepsuć się losowa część – bez serwisu auto nie wystartuje w następnym wyścigu.": "You can hire a tuning mechanic in the Tuning tab: he shortens installs and service and lowers the breakdown risk. A random part can fail during a race – without service the car will not start the next one."});
+/* ===== v37: stanowiska 5–8 („Hala 2”), oznaczenie autopilota ===== */
+UPS[0].max=8;
+/* wystrój Hali 2: szafa z narzędziami i stosy opon (prawa strona sceny) */
+function hall2deco(){const F=`font-family='Orbitron,sans-serif'`;let o=`<rect x='648' y='150' width='118' height='135' rx='6' fill='#1b2036' stroke='#3a4263'/>`;
+ for(let k=0;k<4;k++)o+=`<rect x='656' y='${158+k*31}' width='102' height='25' rx='4' fill='#222a46' stroke='#4a5580'/><rect x='694' y='${167+k*31}' width='26' height='6' rx='3' fill='#8b93aa'/>`;
+ o+=`<text x='707' y='142' text-anchor='middle' font-size='13' fill='#ffcc33' ${F}>NARZĘDZIA</text>`;
+ for(let k=0;k<4;k++)o+=`<ellipse cx='828' cy='${276-k*17}' rx='46' ry='11' fill='#05060a' stroke='#2a2f45'/><ellipse cx='828' cy='${271-k*17}' rx='46' ry='11' fill='#121626' stroke='#2a2f45'/><ellipse cx='828' cy='${271-k*17}' rx='26' ry='5' fill='#1c2238'/>`;
+ o+=`<text x='828' y='142' text-anchor='middle' font-size='13' fill='#ff2d55' ${F}>OPONY</text><rect x='790' y='286' width='76' height='4' rx='2' fill='#ff2d55' opacity='.5'/>`;
+ return o}
+(function(){
+ const _sc=scene;scene=function(h){return h?_sc(h):_sc()+(S.bays.length>=4?_sc(1):'')};
+ /* stanowisko obsługiwane w tle (autopilot) ma własną etykietę */
+ const _sh=stHTML;stHTML=function(i){let h=_sh(i);const b=S.bays[i];if(b&&b.bg)h=h.replace('<span class="tag">brak pracownika</span>','<span class="tag">🌙 autopilot</span>');return h};
+ const _ob=openBay;openBay=function(bi){_ob(bi);const b=S.bays[bi];if(b&&b.bg&&b.q!==null){const p=$('#modal p');if(p)p.insertAdjacentHTML('beforeend','<br>🌙 Zlecenie z autopilota (praca w tle)')}};
+})();
+</script>
+<script>
+/* ===== v37: dziennik zmian („Co nowego”) + kolejka okien po wejściu do gry ===== */
+const VER=37;
+const CHANGELOG=[
+ {
+  "v": 37,
+  "lb": "v37",
+  "d": "30.11.2026",
+  "t": "Osiem stanowisk, Tuner, nowe silniki i praca w tle",
+  "i": [
+   "🏭 Osiem stanowisk: dokupisz jeszcze 4 (razem 8). Stanowiska 5–8 stoją w drugim pomieszczeniu „Hala 2” w zakładce Warsztat i kosztują kolejno 12 000, 15 000, 18 000 i 21 000 zł.",
+   "⚡ Przyspieszanie jest 4 razy droższe (naprawy, montaż części, serwis).",
+   "👷 Tuner – pracownik od strojenia (wcześniej: mechanik tuningowy). Zatrudnisz go w zakładkach Pracownicy, Tuning i Zlecenia. Sam stroi klientów VIP na hamowni (strojenie możesz też przejąć ręcznie), skraca montaż i serwis, zmniejsza ryzyko usterek i obniża koszt strojenia mapy.",
+   "🔊 Trzy nowe dźwięki silników: rzędowa szóstka (R6), V8 i V10 – dobierane do auta, z osobnymi świstami turbo i kompresora. Silnik słychać teraz także w wyścigu 1/4 mili i na hamowni, a w Garażu i Salonie jest przycisk 🔊 do odsłuchu.",
+   "🎲 Nowa karta na górze zakładki Wyścigi: procentowa szansa awarii silnika przed startem i usterki części w trakcie wyścigu.",
+   "🌙 Praca w tle do 2 godzin: gdy zamkniesz kartę, wyjdziesz do menu albo przełączysz się na inną, warsztat dalej pracuje – pracownicy jak zwykle, wolne stanowiska na autopilocie. Po powrocie zobaczysz podsumowanie zarobków. Można to wyłączyć w zakładce Warsztat.",
+   "📰 Dziennik zmian: po wejściu do gry zobaczysz, co nowego od Twojej ostatniej wizyty. Całą historię znajdziesz w menu głównym."
+  ]
+ },
+ {
+  "v": 36,
+  "lb": "v36",
+  "d": "30.11.2026",
+  "t": "Mechanik tuningowy i usterki części",
+  "i": [
+   "👷 Mechanik tuningowy w zakładce Tuning: skraca montaż części i serwis, zmniejsza ryzyko usterek i obniża koszt strojenia mapy (w wersji 37 zmienił nazwę na Tuner).",
+   "💥 Losowe usterki części w trakcie wyścigu: sprzęgło, hamulce, zawieszenie, turbo i inne. Uszkodzone auto nie wystartuje w następnym wyścigu bez serwisu – płatnego i trwającego chwilę (można go przyspieszyć).",
+   "🎲 Szansa usterki rośnie z obciążeniem auta (od ok. 3% w seryjnym do 30% w mocno podkręconym); pierwsze dwa wyścigi są bezpieczne."
+  ]
+ },
+ {
+  "v": 35,
+  "lb": "v35",
+  "d": "30.11.2026",
+  "t": "Prawdziwe dni",
+  "i": [
+   "📅 Jeden dzień w grze to 24 godziny czasu rzeczywistego – także gdy gra jest zamknięta.",
+   "💸 Czynsz i pensje naliczają się raz dziennie (za maksymalnie 1 dzień nieobecności); licznik dnia i odliczanie do następnego dnia znajdziesz w Warsztacie.",
+   "🕰 Okno „Podczas Twojej nieobecności” pokazuje czas także w dniach."
+  ]
+ },
+ {
+  "v": 34,
+  "lb": "v34",
+  "d": "30.11.2026",
+  "t": "Realistyczny tuning",
+  "i": [
+   "🔬 Moc auta zależy od całego zestawu: wtryski, sprzęgło, chłodzenie i opony muszą nadążać za silnikiem – inaczej tracisz moc albo rośnie ryzyko awarii.",
+   "📈 Hamownia z wykresem mocy i momentu na kołach oraz strojeniem mapy ECU.",
+   "🧰 Doradca mechanika pokazuje wąskie gardła i najlepszy następny zakup.",
+   "⚠ Ostrzeżenia przy montażu części oraz ryzyko awarii silnika przed startem (widoczne przy wpisowym).",
+   "🔧 Nowe części: dolot, wałki rozrządu, układ paliwowy, kute wnętrze silnika, chłodnice, sprzęgła, szpera, klocki i płyn, odchudzanie. Części są dobierane do typu auta (wolnossące, turbo, kompresor)."
+  ]
+ },
+ {
+  "v": 33,
+  "lb": "v33",
+  "d": "29.11.2026",
+  "t": "Animacje",
+  "i": [
+   "🎬 Animacja przyjmowania auta do zlecenia: wjazd na stanowisko z dźwiękami.",
+   "✨ Dodatkowe animacje w widokach zleceń, warsztatu i pracowników."
+  ]
+ },
+ {
+  "v": 32,
+  "lb": "v32",
+  "d": "29.11.2026",
+  "t": "Porządki",
+  "i": [
+   "🧹 Usunięty samouczek – gra od razu startuje."
+  ]
+ },
+ {
+  "v": 31,
+  "lb": "v31",
+  "d": "17.11.2026",
+  "t": "Nowa nazwa i szybszy początek",
+  "i": [
+   "🏷 Nowa nazwa gry: Boostyard.",
+   "⏱ Szybszy początek: pierwsze cztery naprawy trwają ćwierć czasu."
+  ]
+ },
+ {
+  "v": 30,
+  "lb": "v26–30",
+  "d": "16.11.2026",
+  "t": "Wersja angielska i nowe tory",
+  "i": [
+   "🌍 Gra w dwóch językach: polskim i angielskim.",
+   "🏁 Nowe tory wyścigowe: Słomczyn i Jastrząb."
+  ]
+ }
+];
+(function(){
+ /* kolejka okien: po wejściu do gry pokazujemy kolejno „Co nowego” i podsumowanie pracy w tle, bez nakładania okien */
+ const Q=[];
+ const busy=()=>{const m=$('#modalbg');return(m&&m.style.display==='flex')||!!G||(typeof QT!=='undefined'&&!!QT)};
+ function next(){if(!Q.length||!S||$('#game').style.display!=='block')return;if(busy()){setTimeout(next,1200);return}const f=Q.shift();try{f()}catch(e){}}
+ const _cm=closeModal;closeModal=function(){_cm();if(Q.length)setTimeout(next,350)};
+ window.__pop={add:f=>{Q.push(f)},next,len:()=>Q.length,clear:()=>{Q.length=0}};
+ /* nowa gra od razu zna aktualną wersję; stary zapis (bez znacznika) traktujemy jak widziany w wersji 36 */
+ const _fr=fresh;fresh=function(){const s=_fr();s.seenV=VER;return s};
+ const _mg=migrate;migrate=function(){_mg();if(S.seenV===undefined)S.seenV=36};
+ const entry=(e,nw)=>`<div class="clg${nw?' new':''}"><div class="row" style="margin:0"><b class="o">${e.lb}</b><span class="m">${e.d}${nw?' · <b class="nw">NOWE</b>':''}</span></div><div class="ct">${e.t}</div><ul>${e.i.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+ function showNew(from){const l=CHANGELOG.filter(e=>e.v>from);if(!l.length)return;
+  modal(`<h3>📰 Co nowego</h3><p class="m" style="margin:0">Zmiany od Twojej ostatniej wizyty (wersja ${from} → ${VER}).</p><div class="clgl">${l.map(e=>entry(e,1)).join('')}</div><div class="row" style="margin-top:12px"><button onclick="__log.all(${from})">Historia zmian</button><button class="pri" onclick="closeModal()">Gram!</button></div>`)}
+ function all(from){const seen=from!=null?from:VER;
+  modal(`<h3>📰 Historia zmian</h3><div class="clgl">${CHANGELOG.map(e=>entry(e,e.v>seen)).join('')}</div><button class="pri" style="margin-top:12px;width:100%" onclick="closeModal()">Zamknij</button>`)}
+ /* wywoływane przy wejściu do gry (start): jeśli od ostatniej wizyty wyszła nowa wersja, ustawia okno w kolejce */
+ function enter(){if(!S)return;const seen=S.seenV==null?36:S.seenV;S.seenV=VER;if(seen<VER)Q.push(()=>showNew(seen))}
+ window.__log={VER,CHANGELOG,enter,all,showNew};
+ /* przycisk w Warsztacie obok menu głównego */
+ const _vs=vShop;vShop=function(){return _vs().replace('<button onclick="toMenu()">☰ Menu główne</button>','<button onclick="__log.all()">📰 Co nowego</button> <button onclick="toMenu()">☰ Menu główne</button>')};
+})();
+/* ===== v37: praca w tle (do 2 h): zamknięta lub ukryta karta nie wstrzymuje zarabiania ===== */
+(function(){
+ const CAP=2*3600e3,STEP=10000,MINGAP=45000,AQ=.45,AT=1.5;
+ let sim=0,RP=null;
+ const _fr=fresh;fresh=function(){const s=_fr();s.bgOn=1;return s};
+ const _mg=migrate;migrate=function(){_mg();if(S.bgOn===undefined)S.bgOn=1};
+ /* autopilot: wolne stanowiska bez pracownika biorą z kolejki najlepiej płatne zwykłe zlecenia (nie biorą zleceń specjalnych na tuning/lakier/hamownię) */
+ function ap(t){if(!S.bgOn||!S.jobs.length)return;
+  for(let i=0;i<S.bays.length;i++){
+   if(S.bays[i]||S.staff.some(w=>w.bay===i))continue;
+   let k=-1,best=-1;S.jobs.forEach((j,x)=>{if(j.wish)return;const v=j.p/Math.max(1,j.d);if(v>best){best=v;k=x}});
+   if(k<0)return;
+   const j=S.jobs.splice(k,1)[0];S.bays[i]={j,q:AQ,start:t,end:t+Math.round(dur(j)*AT),auto:1,bg:1}}}
+ /* nadrabianie nieobecności: odtwarzamy ją w krokach co 10 s na wirtualnym zegarze (do 2 h), korzystając z tej samej logiki co zwykły tick.
+    Klienci, którzy rozeszli się pod Twoją nieobecność, nie obniżają reputacji (usuwamy ich po cichu przed każdym krokiem). */
+ function away(t0,n,s){
+  const t1=Math.min(n,t0+CAP),c0=S.cash,e0=S.earned||0,d0=S.done||0,r0=S.rep,ev=[];
+  const R=render,T=toast,B=beep,FT=window.floatText,CF=window.confetti,SF=window.sfx,DN=Date.now;let vt=t0,err=null;
+  const nop=function(){};
+  if(S.nc>t0+120000)S.nc=t0+rnd(10,40)*1000;else if(S.nc<t0)S.nc=t0;   /* klienci zaczynają przyjeżdżać od chwili Twojego wyjścia (migrate mógł przesunąć S.nc) */
+  /* upływ dni (czynsz, pensje, nowi kandydaci) naliczamy dopiero na końcu – dokładnie raz, jak przy zwykłej nieobecności (maks. 1 dzień kosztów) */
+  const nd0=S.nd;S.nd=t1+10*DAY;
+  sim=1;render=nop;toast=nop;beep=nop;window.floatText=nop;window.confetti=nop;window.sfx=nop;
+  try{Date.now=()=>vt;
+   while(vt<t1){vt=Math.min(t1,vt+STEP);S.jobs=S.jobs.filter(j=>j.exp>vt);const r=_tk(true);for(let i=0;i<r.length;i++)ev.push(r[i]);ap(vt)}
+  }catch(e){err=e}finally{Date.now=DN;render=R;toast=T;beep=B;window.floatText=FT;window.confetti=CF;window.sfx=SF;sim=0;S.nd=nd0}
+  if(err)try{console.error(err)}catch(e){}
+  /* po upływie 2 h warsztat jest „zamknięty”: klienci się rozeszli (bez kary), nowi przyjadą po powrocie, godzinowe koszty stałe nie biegną */
+  if(t1<n){S.jobs=S.jobs.filter(j=>j.exp>n);S.nc=Math.max(S.nc,n+rnd(15,45)*1000);S.hc=Math.max(S.hc||0,n+3600000)}
+  const r=_tk(s),all=ev.concat(r);
+  const rep={gap:n-t0,ms:t1-t0,capped:t1<n,cash:S.cash-c0,earned:(S.earned||0)-e0,jobs:(S.done||0)-d0,rep:S.rep-r0,ev:all};
+  S.bgLast={t:n,ms:rep.ms,cash:rep.cash,earned:rep.earned,jobs:rep.jobs};
+  RP=RP?{gap:RP.gap+rep.gap,ms:RP.ms+rep.ms,capped:RP.capped||rep.capped,cash:RP.cash+rep.cash,earned:RP.earned+rep.earned,jobs:RP.jobs+rep.jobs,rep:RP.rep+rep.rep,ev:RP.ev.concat(all)}:rep;
+  if(!s)flush();
+  return all}
+ const _tk=tick;
+ tick=function(s){
+  if(sim||!S||!S.bays||!S.bgOn)return _tk(s);
+  if(document.hidden)return[];
+  const n=now(),t0=S.t||n;
+  if(n-t0<MINGAP)return _tk(s);
+  return away(t0,n,s)};
+ /* ---------- podsumowanie po powrocie ---------- */
+ const sg=v=>(v<0?'−':'+')+fmt(Math.abs(v));
+ const worth=r=>r&&r.ms>=60000&&(r.jobs>0||r.earned>0);
+ function html(r){const cost=Math.max(0,r.earned-r.cash),ev=r.ev.filter(m=>!/^✅/.test(m)),seen={},ls=[];
+  for(let i=ev.length-1;i>=0&&ls.length<6;i--)if(!seen[ev[i]]){seen[ev[i]]=1;ls.unshift(ev[i])}
+  return`<h3>🌙 Praca w tle</h3><p class="m" style="margin:0">Nie było Cię <b>${awayT(r.gap)}</b>. Warsztat pracował w tle przez <b>${awayT(r.ms)}</b>${r.capped?' (maksymalnie 2 godziny)':''}.</p><div class="bgs"><div><span>Zarobek ze zleceń</span><b class="g">${sg(r.earned)}</b></div><div><span>Wykonane zlecenia</span><b>${r.jobs}</b></div><div><span>Koszty (czynsz, pensje, stałe)</span><b class="r">${cost?'−'+fmt(cost):fmt(0)}</b></div><div><span>Saldo</span><b class="${r.cash>=0?'g':'r'}">${sg(r.cash)}</b></div></div><p class="m" style="margin:0 0 6px">Reputacja: <b>${r.rep>0?'+':''}${r.rep}</b></p>${ls.length?`<div class="m" style="max-height:130px;overflow:auto;margin-bottom:8px">${ls.map(e=>`<div>${e}</div>`).join('')}</div>`:''}<button class="pri" onclick="closeModal();render()">Super!</button>`}
+ function queue(){const r=RP;RP=null;if(!worth(r))return false;__pop.add(()=>modal(html(r)));return true}
+ function flush(){if(queue())__pop.next()}
+ /* start(): przejmuje podsumowanie zamiast starego okna „Podczas Twojej nieobecności” */
+ function take(){return queue()}
+ /* ---------- karta ustawień ---------- */
+ function card(){const on=!!S.bgOn,L=S.bgLast;
+  return`<div class="card" style="border-color:${on?'var(--cy)':'#ffffff30'}"><div class="row"><b>🌙 Praca w tle (do 2 h)</b><button class="${on?'':'cy'}" onclick="__bg.toggle()">${on?'Wyłącz':'Włącz'}</button></div><p class="m" style="margin:6px 0 0">${on?'Gdy zamkniesz kartę, wrócisz do menu albo przełączysz się na inną, warsztat pracuje dalej do 2 godzin: pracownicy jak zwykle, a wolne stanowiska na autopilocie (jakość 45%, naprawa 1.5× dłużej). Po powrocie zobaczysz podsumowanie.':'Wyłączone: pod Twoją nieobecność stanowiska nie biorą nowych zleceń.'}</p>${L?`<p class="m" style="margin:6px 0 0">Ostatnio: <b>${awayT(L.ms)}</b> w tle → <b class="g">${sg(L.earned)}</b> · ${L.jobs} zleceń</p>`:''}</div>`}
+ function toggle(){S.bgOn=S.bgOn?0:1;beep(600,.08,'sine');render()}
+ const _vs=vShop;vShop=function(){return _vs().replace('<h3>Statystyki</h3>',card()+'<h3>Statystyki</h3>')};
+ const _vf=vStaff;vStaff=function(){return _vf().replace(/<h3>👷 Zatrudnieni/,card()+'<h3>👷 Zatrudnieni')};
+ window.__bg={CAP,STEP,MINGAP,AQ,AT,ap,away,take,flush,card,toggle,html,rp:()=>RP,setRP:r=>{RP=r},simming:()=>sim};
+})();
+</script>
+<script>
+/* ===== v37: dźwięk silnika – 3 profile (R6, V8, V10) zależne od auta ===== */
+(function(){
+ const TAU=6.283185307179586,cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k;
+ /* Profil = kolejność zapłonów w cyklu 720° (kąty, względne siły, drobne przesunięcia), kształt impulsu wydechowego,
+    rezonanse układu wydechowego (Hz, Q, dB), jasność (filtr dolnoprzepustowy), poziomy szumu / turbo / kompresora. */
+ const PR={
+  R6:{lab:'R6',nm:'rzędowa szóstka',pul:[0,120,240,360,480,600],amp:[1,.97,1.03,.99,1.02,.98],jit:[0,0,0,0,0,0],
+   ta:6,td:30,ring:.3,rd:55,rf:44,idle:850,red:7400,
+   fm:[[190,2,4],[1050,1.4,5],[3100,1.1,3]],ls:[120,3],hs:[0,0],lp:[3200,8800],
+   g:.5,air:.2,crk:.35,tw:.05,sw:.07,wo:7,lop:0},
+  V8:{lab:'V8',nm:'V8 (cross-plane)',pul:[0,90,180,270,360,450,540,630],amp:[1,.82,1.25,.78,.95,.84,1.22,.8],jit:[0,2,-2,3,0,2,-2,3],
+   ta:9,td:48,ring:.2,rd:60,rf:70,idle:750,red:6600,
+   fm:[[85,1.6,5],[300,1.5,4],[900,1.2,2]],ls:[90,7],hs:[0,0],lp:[1900,5200],
+   g:.55,air:.15,crk:1,tw:.05,sw:.09,wo:8,lop:1},
+  V10:{lab:'V10',nm:'V10 (egzotyczny)',pul:[0,72,144,216,288,360,432,504,576,648],amp:[1,.96,1.04,.98,1.02,.97,1.03,.99,1.01,.98],jit:[0,1,-1,1,0,-1,1,0,-1,0],
+   ta:3.5,td:17,ring:.55,rd:34,rf:18,idle:900,red:8800,
+   fm:[[700,2,3],[2300,1.6,6],[4800,1.2,4]],ls:[140,1],hs:[3000,3],lp:[5200,11000],
+   g:.45,air:.22,crk:.5,tw:.05,sw:.07,wo:10,lop:0}
+ };
+ /* które auto brzmi jak który silnik (pozostałe: R6, a mocne ≥ 550 KM: V8) */
+ const MAP={V10:['r8','viper','ferrari','mclaren','lotus','nsx'],
+  V8:['thunder','mustang','camaro','corvette','hellcat','trackhawk','m3e92','m5','c63','e63','e63t','amggt','rs6','rs7','rsq8','urus','g63','silverado','raptor']};
+ const KEY={};Object.keys(MAP).forEach(k=>MAP[k].forEach(id=>KEY[id]=k));
+ const carOf=x=>{const id=typeof x==='string'?x:(x&&x.id);const b=(typeof CARS!=='undefined'&&CARS.find(c=>c.id===id))||null;return b||{id:id||'mikro',hp:(x&&x.hp)||120}};
+ const keyOf=c=>KEY[c.id]||((c.hp||0)>=550?'V8':'R6');
+ const aspOf=c=>{try{return((window.__tun&&window.__tun.CD[c.id])||'NF')[0]}catch(e){return'N'}};
+ const hash=s=>{let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return((h>>>0)%1000)/1000};
+ /* ---------- fala jednego cyklu silnika (720°) jako PeriodicWave ---------- */
+ let TAB=null;const COEF={},WV=new WeakMap(),NB=new WeakMap();
+ function tabs(N){if(TAB&&TAB.N===N)return TAB;const c=new Float64Array(N),s=new Float64Array(N);for(let i=0;i<N;i++){c[i]=Math.cos(TAU*i/N);s[i]=Math.sin(TAU*i/N)}return TAB={N,c,s}}
+ function coefs(K,H){if(COEF[K])return COEF[K];const P=PR[K],N=4096,w=new Float64Array(N),T=tabs(N);
+  P.pul.forEach((a,i)=>{const g=P.amp[i],aj=a+(P.jit[i]||0);
+   for(let k=0;k<N;k++){let th=k*720/N-aj;th=((th%720)+720)%720;
+    w[k]+=g*(Math.exp(-th/P.td)-Math.exp(-th/P.ta)+P.ring*Math.exp(-th/P.rd)*Math.sin(TAU*th/P.rf))}});
+  const re=new Float32Array(H+1),im=new Float32Array(H+1);
+  for(let h=1;h<=H;h++){let c=0,s=0;for(let k=0;k<N;k++){const ix=(h*k)%N;c+=w[k]*T.c[ix];s+=w[k]*T.s[ix]}re[h]=2*c/N;im[h]=2*s/N}
+  return COEF[K]=[re,im]}
+ function wave(ctx,K){let m=WV.get(ctx);if(!m){m={};WV.set(ctx,m)}if(!m[K]){const c=coefs(K,220);m[K]=ctx.createPeriodicWave(c[0],c[1])}return m[K]}
+ function noiseBuf(ctx){let b=NB.get(ctx);if(!b){b=ctx.createBuffer(1,Math.round(ctx.sampleRate*1.5),ctx.sampleRate);const d=b.getChannelData(0);let s=12345;for(let i=0;i<d.length;i++){s=(s*1664525+1013904223)>>>0;d[i]=s/2147483648-1}NB.set(ctx,b)}return b}
+ /* krzywa miękkiego ogranicznika (wejście ×2 → zakres ±2): liniowo do 0,7, potem łagodne nasycenie do 1 */
+ const SOFT=(()=>{const N=2049,c=new Float32Array(N);for(let i=0;i<N;i++){const x=(i/(N-1)*2-1)*2,a=Math.abs(x),y=a<=.7?a:.7+.3*Math.tanh((a-.7)/.3);c[i]=x<0?-y:y}return c})();
+ /* ---------- głos silnika ---------- */
+ function voice(ctx,dest,car0,o){o=o||{};const car=carOf(car0),K=keyOf(car),P=PR[K],asp=aspOf(car),hv=hash(car.id),sz=cl(((car.hp||120)-60)/650,0,1);
+  const V={K,P,asp,idle:P.idle*(1.1-.12*sz),red:P.red*(1.05-.1*sz)*(asp==='N'?1.04:.97),gs:.85+.3*sz,fk:1.2-.38*sz+(hv-.5)*.14,turbo:asp==='T',sc:asp==='S',sz};
+  const T0=(o.at!=null?o.at:ctx.currentTime+.04);
+  const osc=ctx.createOscillator();osc.setPeriodicWave(wave(ctx,K));osc.frequency.value=V.idle/120;
+  const l1=ctx.createOscillator(),l2=ctx.createOscillator(),d1=ctx.createGain(),d2=ctx.createGain();
+  l1.frequency.value=4.7+hv*2;l2.frequency.value=.9+hv*.6;d1.gain.value=5;d2.gain.value=4;l1.connect(d1);d1.connect(osc.detune);l2.connect(d2);d2.connect(osc.detune);
+  const hpf=ctx.createBiquadFilter();hpf.type='highpass';hpf.frequency.value=32;
+  const ls=ctx.createBiquadFilter();ls.type='lowshelf';ls.frequency.value=P.ls[0];ls.gain.value=P.ls[1]+sz*2;
+  const fms=P.fm.map(f=>{const b=ctx.createBiquadFilter();b.type='peaking';b.frequency.value=f[0]*V.fk;b.Q.value=f[1];b.gain.value=f[2];return b});
+  let hs=null;if(P.hs[0]){hs=ctx.createBiquadFilter();hs.type='highshelf';hs.frequency.value=P.hs[0];hs.gain.value=P.hs[1]}
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.Q.value=.8;lp.frequency.value=P.lp[0];
+  const vca=ctx.createGain();vca.gain.value=0;const mst=ctx.createGain();mst.gain.value=0;
+  let n=osc;[hpf,ls,...fms,...(hs?[hs]:[]),lp,vca,mst].forEach(x=>{n.connect(x);n=x});
+  /* miękki ogranicznik na wyjściu: szczyty impulsów wydechu nie przesterowują się (poniżej 0,7 sygnał przechodzi bez zmian) */
+  const pre=ctx.createGain();pre.gain.value=.5;const sh=ctx.createWaveShaper();sh.curve=SOFT;try{sh.oversample='2x'}catch(e){}n.connect(pre);pre.connect(sh);sh.connect(dest);
+  const ns=ctx.createBufferSource();ns.buffer=noiseBuf(ctx);ns.loop=true;const nbp=ctx.createBiquadFilter();nbp.type='bandpass';nbp.Q.value=.7;nbp.frequency.value=900;
+  const nv=ctx.createGain();nv.gain.value=0;ns.connect(nbp);nbp.connect(nv);nv.connect(mst);
+  const PA={f:osc.frequency,g:vca.gain,lp:lp.frequency,ng:nv.gain,nf:nbp.frequency,wb:d2.gain},extra=[];
+  if(V.turbo){const to=ctx.createOscillator(),tv=ctx.createGain(),tb=ctx.createBiquadFilter();to.type='sine';tv.gain.value=0;tb.type='peaking';tb.frequency.value=3500;tb.Q.value=.6;tb.gain.value=0;to.connect(tv);tv.connect(mst);PA.tf=to.frequency;PA.tg=tv.gain;extra.push(to)}
+  if(V.sc){const so=ctx.createOscillator(),sv=ctx.createGain(),sb=ctx.createBiquadFilter();so.type='triangle';sv.gain.value=0;sb.type='lowpass';sb.frequency.value=3200;so.connect(sb);sb.connect(sv);sv.connect(mst);PA.sf=so.frequency;PA.sg=sv.gain;extra.push(so)}
+  const vec=m=>{const r01=cl((m.rpm-V.idle)/(V.red-V.idle),0,1.15),ld=m.load,bo=m.boost||0,x={
+    f:Math.max(2,m.rpm/120),g:P.g*V.gs*(.17+.83*ld)*(.42+.58*Math.min(1,r01+.15)),
+    lp:lerp(P.lp[0],P.lp[1],cl(.18+.5*r01+.5*ld*r01,0,1))*V.fk,ng:P.air*V.gs*Math.pow(ld,1.3)*(.1+r01*r01),nf:600+2600*r01,wb:P.lop*(1-Math.min(1,r01*2))*20+3};
+   if(V.turbo){x.tf=1300+5200*bo*(.45+.55*r01);x.tg=P.tw*V.gs*bo*bo*(.25+.75*r01)*(.4+.6*ld)}
+   if(V.sc){x.sf=m.rpm/60*P.wo;x.sg=P.sw*V.gs*(.25+.75*ld)*(.2+.8*r01)}
+   return x};
+  const put=(tt,x,ramp)=>{for(const k in PA){if(x[k]===undefined)continue;if(ramp)PA[k].linearRampToValueAtTime(x[k],tt);else PA[k].setValueAtTime(x[k],tt)}};
+  let t=T0,cur={rpm:V.idle,load:.08,boost:0},alive=true;
+  const burst=(at,fq,dur,amp,q)=>{const s=ctx.createBufferSource(),b=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noiseBuf(ctx);b.type='bandpass';b.frequency.value=fq;b.Q.value=q||1.1;
+   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(amp,at+.004);g.gain.exponentialRampToValueAtTime(.0001,at+dur);s.connect(b);b.connect(g);g.connect(mst);s.start(at,Math.random()*1.2);s.stop(at+dur+.03)};
+  const thump=(at,f,dur,amp)=>{const so=ctx.createOscillator(),g=ctx.createGain();so.type='sine';so.frequency.setValueAtTime(f,at);so.frequency.exponentialRampToValueAtTime(f*.5,at+dur);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(amp,at+.004);g.gain.exponentialRampToValueAtTime(.0001,at+dur);so.connect(g);g.connect(mst);so.start(at);so.stop(at+dur+.03)};
+  const v={V,K,P,ctx,
+   start(){osc.start(T0);l1.start(T0);l2.start(T0);ns.start(T0);extra.forEach(x=>x.start(T0));put(T0,vec(cur));mst.gain.setValueAtTime(0,T0);mst.gain.linearRampToValueAtTime(1,T0+.25);return v},
+   now(){return Math.max(t,ctx.currentTime)},
+   sync(){t=Math.max(t,ctx.currentTime+.01);return v},
+   at(x){t=T0+x;return v},
+   jump(rpm,load,boost){cur={rpm,load,boost:boost||0};put(t,vec(cur));return v},
+   go(dt,rpm,load,boost){const a=cur,b={rpm,load,boost:boost==null?a.boost:boost},k=Math.max(1,Math.ceil(dt/.1));put(t,vec(a));
+    for(let i=1;i<=k;i++){const f=i/k;put(t+dt*f,vec({rpm:lerp(a.rpm,b.rpm,f),load:lerp(a.load,b.load,f),boost:lerp(a.boost,b.boost,f)}),true)}t+=dt;cur=b;return v},
+   hold(dt){return v.go(dt,cur.rpm,cur.load,cur.boost)},
+   /* przestrzał / strzały z wydechu (V8 najbardziej) */
+   crack(span,cnt,lv){const kk=P.crk*(lv==null?1:lv);if(kk<.05)return v;const nn=Math.round(cnt*kk);for(let i=0;i<nn;i++){const at=t+Math.random()*span;burst(at,500+Math.random()*1100,.03+Math.random()*.03,.05+Math.random()*.07*kk,1.2);if(K==='V8'&&Math.random()<.5)thump(at,95+Math.random()*30,.07,.07)}return v},
+   /* upust turbo po puszczeniu gazu */
+   blow(){if(!V.turbo)return v;const at=t+.04;burst(at,2500,.38,.09,.6);burst(at+.09,3300,.26,.05,.7);burst(at+.17,2200,.2,.035,.8);return v},
+   cancel(){const n=ctx.currentTime;for(const k in PA){try{PA[k].cancelScheduledValues(n)}catch(e){}}t=n;return v},
+   /* zatrzymanie z wygaszeniem */
+   stop(quick){if(!alive)return;alive=false;const n=ctx.currentTime;try{mst.gain.cancelScheduledValues(n);mst.gain.setValueAtTime(mst.gain.value,n);mst.gain.setTargetAtTime(0,n,quick?.03:.16)}catch(e){}
+    if(o.offline)return;setTimeout(()=>{[osc,l1,l2,ns,...extra].forEach(x=>{try{x.stop()}catch(e){}});try{mst.disconnect()}catch(e){}},quick?160:950)},
+   alive:()=>alive,end:()=>t,cur:()=>cur,out:mst};
+  return v}
+ /* ---------- scenariusze (plany jazdy) ---------- */
+ /* przełożenie biegu: odcięcie → spadek obrotów → ponowne dodanie gazu */
+ function shift(v,hi,lo,boost){const V=v.V;v.go(.07,hi*.97,.05,boost*.3);v.crack(.28,3,.7);v.blow();v.go(.17,lo,.28,boost*.15);v.go(.07,lo*1.03,1,boost*.6)}
+ /* zakręt: hamowanie silnikiem, redukcja i „międzygaz” */
+ function corner(v,rpm,boost){v.go(.12,rpm*.8,.06,boost*.2);v.crack(.5,6,1);v.blow();v.go(.3,rpm*.5,.08,0);v.go(.07,rpm*.64,.35,0);v.go(.1,rpm*.55,.12,0);v.crack(.3,3,.8);v.go(.12,rpm*.52,.95,boost*.5)}
+ const SHIFT_T=.31,CORNER_T=.81;
+ /* przyspieszenie od aktualnego miejsca: dur [s] całkowicie, kind 'drag' | 'track' */
+ function run(v,dur,kind){const V=v.V,red=V.red,b=V.turbo?1:0,segs=kind==='track'?
+   [{w:1,a:.56,z:.96,t:'S'},{w:1.3,a:.7,z:.9,t:'C'},{w:1.1,a:.52,z:.96,t:'S'},{w:1.4,a:.72,z:.93,t:'C'},{w:1.2,a:.56,z:.99,t:null}]:
+   dur>4.8?[{w:1,a:.56,z:.96,t:'S'},{w:1.2,a:.7,z:.96,t:'S'},{w:1.4,a:.72,z:.96,t:'S'},{w:1.6,a:.74,z:.99,t:null}]:
+   dur>2.6?[{w:1,a:.56,z:.96,t:'S'},{w:1.25,a:.7,z:.96,t:'S'},{w:1.5,a:.73,z:.99,t:null}]:[{w:1,a:.56,z:.97,t:'S'},{w:1.3,a:.72,z:.99,t:null}];
+  const tr=segs.reduce((a,s)=>a+(s.t==='S'?SHIFT_T:s.t==='C'?CORNER_T:0),0),acc=Math.max(1.0,dur-tr),sw=segs.reduce((a,s)=>a+s.w,0);
+  segs.forEach((s,i)=>{const gt=acc*s.w/sw,top=red*s.z;
+   if(i===0)v.go(.12,red*s.a,1,b*.5);
+   v.go(gt*.55,lerp(red*s.a,top,.58),1,b);v.go(gt*.45,top,1,b);
+   if(s.t==='S')shift(v,top,red*segs[i+1].a,b);else if(s.t==='C')corner(v,top,b)});
+  return v}
+ /* po przekroczeniu mety: puszczenie gazu, wytoczenie na luzie */
+ function coast(v){const V=v.V,b=V.turbo?1:0;v.go(.1,v.cur().rpm*.9,.04,0);v.crack(.8,8,1);v.blow();v.go(.9,V.idle*1.6,.05,0);v.go(.6,V.idle,.08,0);return v}
+ /* odliczanie: przegazówki na światłach i obroty startowe */
+ function staging(v,times,end){const V=v.V;times.forEach(x=>{v.at(x-.2);v.go(.2,V.idle,.1,0);v.go(.1,V.red*.62,1,0);v.hold(.04);v.go(.2,V.idle*1.1,.1,0)});
+  if(end){v.at(end-.55);v.go(.3,V.red*.55,.5,0);v.hold(8)}return v}
+ /* ---------- zarządzanie głosem w grze ---------- */
+ const okAudio=()=>{try{return!mute&&!cgMute&&!document.hidden}catch(e){return false}};
+ let live=null,stopT=0;
+ function ctxOut(){try{if(window.__audio&&__audio.out){const d=__audio.out();if(d&&AC)return{ctx:AC,dest:d}}}catch(e){}return null}
+ function make(car,o){const c=ctxOut();if(!c)return null;try{if(c.ctx.state==='suspended')c.ctx.resume()}catch(e){}return voice(c.ctx,c.dest,car,o).start()}
+ function curCar(){try{return S.cars[sel]||S.cars[0]}catch(e){return{id:'mikro'}}}
+ function stop(quick){if(stopT){clearTimeout(stopT);stopT=0}const l=live;live=null;if(!l)return;try{l.v.stop(quick)}catch(e){}}
+ const E={
+  PR,MAP,keyOf:id=>keyOf(carOf(id)),profile:id=>{const c=carOf(id);return{key:keyOf(c),asp:aspOf(c),hp:c.hp}},label:id=>{const c=carOf(id),k=keyOf(c),a=aspOf(c);return PR[k].lab+(a==='T'?' turbo':a==='S'?' kompresor':'')},
+  active:()=>!!live,voice,run,coast,staging,
+  /* wyścig: start (biegi jałowe + przegazówki na światłach); kind 'track' – światła co 0,6 s, zielone po 2,4 s; 'drag' – światła co 0,5 s */
+  start(kind){if(!okAudio())return;stop(true);const v=make(curCar());if(!v)return;live={v,kind:kind||'track'};
+   if(kind==='drag')staging(v,[.5,1,1.5],1.9);else staging(v,[.6,1.2,1.8],2.4)},
+  /* start po zielonym świetle (dur: czas jazdy gracza w sekundach) */
+  go(dur,kind){if(!okAudio())return;if(!live)E.start(kind);const l=live;if(!l)return;const v=l.v;v.cancel();v.jump(v.V.red*.55,.5,0);run(v,Math.max(1.4,dur),kind||l.kind);coast(v)},
+  drag(dur){E.go(dur,'drag')},
+  stop,
+  /* hamownia: jeden „pull” od ok. 28% do odcięcia */
+  dyno(dur){if(!okAudio())return;stop(true);const v=make(curCar());if(!v)return;live={v,kind:'dyno'};const V=v.V;v.at(.3);v.jump(V.red*.28,.9,0);v.go(Math.max(1,dur),V.red*.98,1,V.turbo?1:0);v.crack(.3,5,.8);v.go(.12,V.red*.85,.05,0);v.blow();v.go(.8,V.idle*1.4,.05,0);v.go(.5,V.idle,.08,0);
+   stopT=setTimeout(()=>stop(false),(dur+2.6)*1000)},
+  /* podgląd brzmienia auta: rozrusznik → jałowy → gaz → puszczenie */
+  rev(x){if(!okAudio()){try{toast('🔇 Dźwięk jest wyłączony (menu główne)')}catch(e){}return 0}stop(true);const car=carOf(x==null?curCar():(typeof x==='number'?S.cars[x]:x));const v=make(car);if(!v)return 0;live={v,kind:'rev'};const V=v.V;
+   v.at(0);v.jump(210,.2,0);v.hold(.5);v.go(.12,V.idle*1.35,.5,0);v.go(.5,V.idle,.1,0);v.hold(.35);
+   v.go(.5,V.red*.7,1,V.turbo?.7:0);v.go(.28,V.red*.9,1,V.turbo?1:0);v.go(.12,V.red*.86,.05,0);v.crack(.5,5,1);v.blow();v.go(.55,V.idle*1.5,.05,0);v.go(.5,V.idle,.1,0);v.hold(.4);
+   stopT=setTimeout(()=>stop(false),4600);return 1},
+  /* render offline do testów: zwraca Float32Array (mono) */
+  async render(car,sec,sr,plan){const ctx=new OfflineAudioContext(1,Math.round(sec*(sr||32000)),sr||32000);const v=voice(ctx,ctx.destination,car,{at:0,offline:true}).start();(plan||(()=>{}))(v,ctx);const b=await ctx.startRendering();return b.getChannelData(0)}
+ };
+ window.__eng=E;
+ /* ---------- hooki: wyścig 1/4 mili, wyniki, podgląd w garażu i tuningu ---------- */
+ /* 1/4 mili: silnik stoi na światłach (przegazówki), a ruszenie auta na torze (pasek 🏎️ rusza z miejsca) odpala przyspieszanie – także przy falstarcie i braku reakcji */
+ let wT=0;
+ function watchDrag(){const me=(()=>{try{return myET(S.cars[sel])}catch(e){return 12}})();let n=0,g0=0;clearInterval(wT);
+  wT=setInterval(()=>{try{const l=$('#lane1'),g=$('#l1');if(!l||!live||live.kind!=='drag'||++n>800){clearInterval(wT);wT=0;return}
+   if(!g0&&g&&g.textContent==='🟢')g0=performance.now();
+   if(parseFloat(l.style.left)>.5){clearInterval(wT);wT=0;const rt=g0?(performance.now()-g0)/1000:-1,pen=rt<0?1.5:rt>=1.2?1.2:Math.max(0,rt-.2)*1.1;E.go((me+pen)*.3,'drag')}}catch(e){clearInterval(wT);wT=0}},25)}
+ const _r37=race;race=function(i){_r37(i);try{const h=$('#modal h3');if($('#modalbg').style.display==='flex'&&h&&/1\/4/.test(h.textContent)){E.start('drag');watchDrag()}}catch(e){}};
+ /* hamownia: wykres rysuje się ok. 2,2 s – silnik wkręca się równolegle (bez animacji, gdy ograniczono ruch) */
+ const _dy37=dyno;dyno=function(note){_dy37(note);try{if($('#l1')&&!(typeof rmo==='function'&&rmo()))E.dyno(1.9)}catch(e){}};
+ /* zamknięcie okna hamowni wycisza silnik */
+ const _cm37=closeModal;closeModal=function(){_cm37();try{if(live&&live.kind==='dyno')stop(false)}catch(e){}};
+ const _m37=modal;modal=function(h){try{if(typeof h==='string'&&/^<h3>[^<]*(Wygrana|Przegrana|Awaria)/.test(h))stop(false)}catch(e){}return _m37(h)};
+ /* przyciski 🔊 przy autach: garaż (własne i salon) oraz karta auta w Tuningu */
+ const _rn37=render;render=function(){_rn37();try{decorate()}catch(e){}};
+ function decorate(){const m=$('#main');if(!m)return;
+  m.querySelectorAll('button[onclick^="goTune("]').forEach(b=>{if(b.dataset.s37)return;b.dataset.s37=1;const i=+b.getAttribute('onclick').replace(/\D/g,'');const s=document.createElement('button');s.textContent='🔊';s.title=E.label(S.cars[i])+' – posłuchaj silnika';s.setAttribute('onclick','__eng.rev('+i+')');b.parentNode.insertBefore(s,b);b.parentNode.insertBefore(document.createTextNode(' '),b)});
+  m.querySelectorAll('button[onclick^="buyCar("]').forEach(b=>{if(b.dataset.s37)return;const id=b.dataset.id||(b.getAttribute('onclick').match(/'([^']+)'/)||[])[1];if(!id)return;const card=b.closest('.card'),row=card&&card.querySelector('.row');if(!row)return;b.dataset.s37=1;const s=document.createElement('button');s.textContent='🔊 '+E.label(id);s.title='Posłuchaj silnika';s.style.cssText='padding:4px 10px;font-size:13px';s.setAttribute('onclick',"__eng.rev('"+id+"')");row.appendChild(s)});
+  const tn=m.querySelector('#snd37');if(tn&&!tn.dataset.s37){tn.dataset.s37=1}}
+})();
+</script>
+<script>
+window.__EN_EXTRA=Object.assign(window.__EN_EXTRA||{},{"👷 Mechanik tuningowy": "👷 Tuning mechanic", "Mechanik tuningowy": "Tuning mechanic", "Zatrudnij mechanika": "Hire a mechanic", "Zatrudnij specjalistę: skróci montaż części i serwis, zmniejszy szansę usterki podczas wyścigu i obniży koszt strojenia mapy oraz serwisu.": "Hire a specialist: shorter part installs and service, a lower chance of a breakdown during a race, and cheaper map tuning and service.", "Czas montażu i serwisu": "Install & service time", "W specjalizacji": "In specialty", "w specjalizacji": "in specialty", "Ryzyko usterki": "Breakdown risk", "usterki": "breakdown risk", "Koszt strojenia i serwisu": "Tuning & service cost", "koszt strojenia i serwisu": "tuning & service cost", "(płatna razem z kosztami dnia).": "(paid together with the daily costs).", "🔩 Silnik i doładowanie": "🔩 Engine & boost", "🧊 Napęd i chłodzenie": "🧊 Drivetrain & cooling", "🎨 Nadwozie i wnętrze": "🎨 Body & interior", "Wybierz kandydata. Pensja jest płatna raz dziennie razem z kosztami warsztatu. Nowi kandydaci pojawiają się co 30 minut.": "Choose a candidate. The salary is paid once a day together with the workshop costs. New candidates appear every 30 minutes.", "mechanika tuningowego": "the tuning mechanic", "👷 Zatrudniono mechanika tuningowego:": "👷 Hired tuning mechanic:", "👷 Zwolniono mechanika tuningowego:": "👷 Fired tuning mechanic:", "👷 Najpierw zwolnij obecnego mechanika": "👷 Fire the current mechanic first", "Zwolnić mechanika?": "Fire the mechanic?", "Czy na pewno chcesz zwolnić": "Are you sure you want to fire", "Opłata za zatrudnienie nie jest zwracana.": "The hiring fee is not refunded.", "Zatrudnisz go w zakładce Tuning.": "Hire him in the Staff, Tuning or Jobs tab.", "Przejdź do Tuningu": "Go to Tuning", "⏱ Czas montażu:": "⏱ Install time:", "mechanik": "mechanic", "💥 Awaria w trakcie wyścigu!": "💥 Breakdown during the race!", "Uszkodzone:": "Damaged:", "Auto nie wystartuje w następnym wyścigu bez serwisu.": "The car will not start the next race without service.", "🛠 Serwis ·": "🛠 Service ·", "🛠 Serwis:": "🛠 Service:", "💥 Usterka:": "💥 Fault:", "wymaga serwisu": "needs service", "Auto nie wystartuje w wyścigu, dopóki część nie zostanie naprawiona. Możesz też zamontować nową część tego typu.": "The car will not start a race until the part is repaired. You can also install a new part of this type.", "🔧 Auto wymaga serwisu": "🔧 The car needs service", "nie wystartuje – uszkodzone:": "cannot start – damaged:", "Serwis trwa:": "Service in progress:", "Koszt serwisu:": "Service cost:", "czas": "time", "Czy chcesz zlecić serwis:": "Do you want to order a service:", "Czas serwisu:": "Service time:", "Do jego końca auto nie wystartuje w wyścigu.": "Until it is done the car will not start a race.", "Czy chcesz przyspieszyć serwis za": "Do you want to speed up the service for", "🛠 Serwis już trwa": "🛠 Service is already in progress", "⏳ Montaż tej części już trwa": "⏳ This part is already being installed", "🛠 Serwis rozpoczęty:": "🛠 Service started:", "🛠 Ta część jest właśnie w serwisie": "🛠 This part is being serviced right now", "serwis zakończony –": "service finished –", "naprawione": "repaired", "nowa część zastąpiła uszkodzoną –": "a new part replaced the damaged one –", "💥 Awaria:": "💥 Breakdown:", "🔧 Ryzyko usterki części w trakcie wyścigu:": "🔧 Chance of a part failure during the race:", "Układ chłodzenia": "Cooling system", "Tarcze i zaciski hamulcowe": "Brake discs and calipers", "Klocki i płyn hamulcowy": "Brake pads and fluid", "Amortyzatory i sprężyny": "Shocks and springs", "Opony i łożyska kół": "Tires and wheel bearings", "Pompa paliwa i wtryski": "Fuel pump and injectors", "Turbosprężarka": "Turbocharger", "Układ wydechowy": "Exhaust system", "Mechanizm różnicowy": "Differential", "Usterki części": "Part failures", "w trakcie wyścigu może zepsuć się losowa część (sprzęgło, hamulce, zawieszenie, turbo…). Im bardziej przeciążone auto, tym większa szansa. Bez serwisu auto nie wystartuje w następnym wyścigu.": "a random part can fail during a race (clutch, brakes, suspension, turbo…). The more overloaded the car, the higher the chance. Without service the car will not start the next race.", "skraca montaż i serwis, zmniejsza ryzyko usterek i obniża koszt strojenia mapy. Zatrudnisz go na górze zakładki Tuning.": "shortens installs and service, lowers the breakdown risk and reduces the cost of map tuning. You can hire him at the top of the Tuning tab.", "Mechanika tuningowego zatrudnisz w zakładce Tuning: skraca montaż i serwis oraz zmniejsza ryzyko usterek. Podczas wyścigu może zepsuć się losowa część – bez serwisu auto nie wystartuje w następnym wyścigu.": "You can hire a tuning mechanic in the Tuning tab: he shortens installs and service and lowers the breakdown risk. A random part can fail during a race – without service the car will not start the next one.", "Zatrudnij tunera": "Hire the Tuner", "Pracownik od strojenia: sam stroi klientów VIP na hamowni (bez minigry), skraca montaż części i serwis, zmniejsza szansę usterki podczas wyścigu i obniża koszt strojenia mapy oraz serwisu.": "A tuning specialist: he tunes VIP customers on the dyno by himself (no minigame), shortens part installs and service, lowers the chance of a breakdown during a race and cuts the cost of map tuning and service.", "Strojenie klientów VIP na hamowni zrobi za Ciebie, a do tego skróci montaż i serwis.": "He will tune VIP customers on the dyno for you, and shorten installs and service as well.", "Auto-strojenie VIP wyłączone": "VIP auto-tuning is off", "Stroi klienta VIP na hamowni…": "Tuning a VIP customer on the dyno…", "Czeka na swoją kolej…": "Waiting for his turn…", "Czeka na klientów VIP": "Waiting for VIP customers", "Auto-strojenie klientów VIP:": "VIP customer auto-tuning:", "Auto-strojenie VIP": "VIP auto-tuning", "auto-strojenie VIP": "VIP auto-tuning", "włączone": "on", "wyłączone": "off", "Wyłącz": "Turn off", "Włącz": "Turn on", "stroi tego klienta": "is tuning this customer", "(przejmij)": "(take over)", "👷 Tuner (strojenie i serwis)": "👷 Tuner (tuning & service)", "Czy chcesz zatrudnić tunera": "Do you want to hire the tuner", "tunera": "the tuner", "👷 Najpierw zwolnij obecnego tunera": "👷 Fire the current tuner first", "👷 Zatrudniono tunera:": "👷 Hired the tuner:", "Zwolnić tunera?": "Fire the tuner?", "👷 Zwolniono tunera:": "👷 Fired the tuner:", "🎚️ Tuner": "🎚️ Tuner", "dostrojono": "tuned", "na hamowni:": "on the dyno:", "🎲 Ryzyko uszkodzenia auta w wyścigu": "🎲 Risk of damaging the car in a race", "💥 Awaria silnika przed startem": "💥 Engine failure before the start", "Wpisowe nie zostanie pobrane, a naprawa silnika kosztuje około": "The entry fee will not be charged, and repairing the engine costs about", "🔧 Usterka części w trakcie wyścigu": "🔧 Part failure during the race", "Auto wymaga serwisu, zanim wystartuje w następnym wyścigu.": "The car needs service before it can start the next race.", "Ochrona początkującego: jeszcze": "Beginner protection: another", "wyścigi bez usterek części (potem": "races without part failures (then", "wyścig bez usterek części (potem": "race without part failures (then", "Razem: coś się zepsuje z szansą": "Total: something will break with a chance of", "Najbardziej obciążone:": "Most strained:", "Brak przeciążonych podzespołów": "No overloaded components", "👷 Tuner: usterki": "👷 Tuner: failures", "Tuner zmniejsza ryzyko usterek o 8–40%": "The Tuner lowers the risk of failures by 8–40%", "Zmniejsz ryzyko: mocniejsze chłodzenie i hamulce, lepsze sprzęgło i opony, kute wnętrze silnika, strojenie mapy na hamowni.": "Lower the risk: stronger cooling and brakes, a better clutch and tires, forged engine internals, map tuning on the dyno.", "HALA 2": "HALL 2", "NARZĘDZIA": "TOOLS", "OPONY": "TIRES", "🌙 Zlecenie z autopilota (praca w tle)": "🌙 Autopilot job (background work)", "🌙 autopilot": "🌙 autopilot", "🌙 Praca w tle (do 2 h)": "🌙 Background work (up to 2 h)", "Gdy zamkniesz kartę, wrócisz do menu albo przełączysz się na inną, warsztat pracuje dalej do 2 godzin: pracownicy jak zwykle, a wolne stanowiska na autopilocie (jakość 45%, naprawa 1.5× dłużej). Po powrocie zobaczysz podsumowanie.": "When you close the tab, go back to the menu or switch to another tab, the workshop keeps working for up to 2 hours: staff as usual and free bays on autopilot (45% quality, repairs take 1.5× longer). When you come back you will see a summary.", "Wyłączone: pod Twoją nieobecność stanowiska nie biorą nowych zleceń.": "Off: while you are away the bays do not take new jobs.", "Ostatnio:": "Last time:", "w tle →": "in the background →", "zleceń": "jobs", "🌙 Praca w tle": "🌙 Background work", "Nie było Cię": "You were away for", "Warsztat pracował w tle przez": "The workshop worked in the background for", "(maksymalnie 2 godziny)": "(2 hours at most)", "Zarobek ze zleceń": "Earnings from jobs", "Wykonane zlecenia": "Jobs done", "Koszty (czynsz, pensje, stałe)": "Costs (rent, salaries, fixed)", "Saldo": "Balance", "Reputacja:": "Reputation:", "📰 Co nowego": "📰 What’s new", "Zmiany od Twojej ostatniej wizyty (wersja": "Changes since your last visit (version", "Historia zmian": "Changelog", "📰 Historia zmian": "📰 Changelog", "Gram!": "Let’s play!", "NOWE": "NEW", "🔇 Dźwięk jest wyłączony (menu główne)": "🔇 Sound is off (main menu)", "kompresor": "supercharged", "posłuchaj silnika": "listen to the engine", "Posłuchaj silnika": "Listen to the engine", "Zatrudnij": "Hire", "pracownik od strojenia: sam stroi klientów VIP na hamowni, skraca montaż i serwis, zmniejsza ryzyko usterek i obniża koszt strojenia mapy. Zatrudnisz go w zakładkach Pracownicy, Tuning i Zlecenia.": "a tuning specialist: he tunes VIP customers on the dyno by himself, shortens installs and service, lowers the failure risk and cuts the cost of map tuning. You can hire him in the Staff, Tuning and Jobs tabs.", "Tuner (pracownik od strojenia) – zatrudnisz go w zakładkach Pracownicy, Tuning i Zlecenia: sam stroi klientów VIP na hamowni, skraca montaż i serwis oraz zmniejsza ryzyko usterek. Podczas wyścigu może zepsuć się losowa część – bez serwisu auto nie wystartuje w następnym wyścigu.": "The Tuner (a tuning specialist) – hire him in the Staff, Tuning and Jobs tabs: he tunes VIP customers on the dyno by himself, shortens installs and service and lowers the failure risk. A random part can fail during a race – without service the car will not start the next one.", "Praca w tle: gdy zamkniesz kartę albo przełączysz się na inną, warsztat pracuje dalej do 2 godzin (pracownicy i autopilot) – po powrocie zobaczysz zarobek.": "Background work: when you close the tab or switch to another one, the workshop keeps working for up to 2 hours (staff and autopilot) – when you come back you will see what you earned.", "Osiem stanowisk, Tuner, nowe silniki i praca w tle": "Eight bays, the Tuner, new engines and background work", "🏭 Osiem stanowisk: dokupisz jeszcze 4 (razem 8). Stanowiska 5–8 stoją w drugim pomieszczeniu „Hala 2” w zakładce Warsztat i kosztują kolejno 12 000, 15 000, 18 000 i 21 000 zł.": "🏭 Eight bays: you can buy 4 more (8 in total). Bays 5–8 are in a second room, “Hall 2”, in the Workshop tab and cost 12,000, 15,000, 18,000 and 21,000 in turn.", "⚡ Przyspieszanie jest 4 razy droższe (naprawy, montaż części, serwis).": "⚡ Speeding things up costs 4 times more (repairs, part installs, service).", "👷 Tuner – pracownik od strojenia (wcześniej: mechanik tuningowy). Zatrudnisz go w zakładkach Pracownicy, Tuning i Zlecenia. Sam stroi klientów VIP na hamowni (strojenie możesz też przejąć ręcznie), skraca montaż i serwis, zmniejsza ryzyko usterek i obniża koszt strojenia mapy.": "👷 The Tuner – a tuning specialist (formerly the tuning mechanic). Hire him in the Staff, Tuning and Jobs tabs. He tunes VIP customers on the dyno by himself (you can still take over the tuning by hand), shortens installs and service, lowers the chance of failures and makes map tuning cheaper.", "🔊 Trzy nowe dźwięki silników: rzędowa szóstka (R6), V8 i V10 – dobierane do auta, z osobnymi świstami turbo i kompresora. Silnik słychać teraz także w wyścigu 1/4 mili i na hamowni, a w Garażu i Salonie jest przycisk 🔊 do odsłuchu.": "🔊 Three new engine sounds: an inline-six (R6), a V8 and a V10 – matched to the car, with separate turbo and supercharger whistles. You now hear the engine in the quarter-mile race and on the dyno, and there is a 🔊 button in the Garage and the Showroom to listen to it.", "🎲 Nowa karta na górze zakładki Wyścigi: procentowa szansa awarii silnika przed startem i usterki części w trakcie wyścigu.": "🎲 A new card at the top of the Races tab: the percentage chance of an engine failure before the start and of a part failure during the race.", "🌙 Praca w tle do 2 godzin: gdy zamkniesz kartę, wyjdziesz do menu albo przełączysz się na inną, warsztat dalej pracuje – pracownicy jak zwykle, wolne stanowiska na autopilocie. Po powrocie zobaczysz podsumowanie zarobków. Można to wyłączyć w zakładce Warsztat.": "🌙 Background work for up to 2 hours: when you close the tab, go to the menu or switch to another tab, the workshop keeps working – staff as usual, free bays on autopilot. When you come back you will see a summary of your earnings. You can turn it off in the Workshop tab.", "📰 Dziennik zmian: po wejściu do gry zobaczysz, co nowego od Twojej ostatniej wizyty. Całą historię znajdziesz w menu głównym.": "📰 Changelog: when you enter the game you will see what is new since your last visit. The whole history is in the main menu.", "Mechanik tuningowy i usterki części": "The tuning mechanic and part failures", "👷 Mechanik tuningowy w zakładce Tuning: skraca montaż części i serwis, zmniejsza ryzyko usterek i obniża koszt strojenia mapy (w wersji 37 zmienił nazwę na Tuner).": "👷 A tuning mechanic in the Tuning tab: shortens part installs and service, lowers the chance of failures and makes map tuning cheaper (renamed the Tuner in version 37).", "💥 Losowe usterki części w trakcie wyścigu: sprzęgło, hamulce, zawieszenie, turbo i inne. Uszkodzone auto nie wystartuje w następnym wyścigu bez serwisu – płatnego i trwającego chwilę (można go przyspieszyć).": "💥 Random part failures during a race: clutch, brakes, suspension, turbo and more. A damaged car will not start the next race without service – paid, and it takes a moment (you can speed it up).", "🎲 Szansa usterki rośnie z obciążeniem auta (od ok. 3% w seryjnym do 30% w mocno podkręconym); pierwsze dwa wyścigi są bezpieczne.": "🎲 The chance of a failure grows with how hard the car is pushed (from about 3% for a stock car up to 30% for a heavily tuned one); the first two races are safe.", "Prawdziwe dni": "Real days", "📅 Jeden dzień w grze to 24 godziny czasu rzeczywistego – także gdy gra jest zamknięta.": "📅 One game day is 24 hours of real time – even while the game is closed.", "💸 Czynsz i pensje naliczają się raz dziennie (za maksymalnie 1 dzień nieobecności); licznik dnia i odliczanie do następnego dnia znajdziesz w Warsztacie.": "💸 Rent and salaries are charged once a day (for at most 1 day of absence); you can find the day counter and the countdown to the next day in the Workshop.", "🕰 Okno „Podczas Twojej nieobecności” pokazuje czas także w dniach.": "🕰 The “While you were away” window shows the time in days as well.", "Realistyczny tuning": "Realistic tuning", "🔬 Moc auta zależy od całego zestawu: wtryski, sprzęgło, chłodzenie i opony muszą nadążać za silnikiem – inaczej tracisz moc albo rośnie ryzyko awarii.": "🔬 A car’s power depends on the whole setup: injectors, clutch, cooling and tyres have to keep up with the engine – otherwise you lose power or the risk of a failure grows.", "📈 Hamownia z wykresem mocy i momentu na kołach oraz strojeniem mapy ECU.": "📈 A dyno with a wheel power and torque chart and ECU map tuning.", "🧰 Doradca mechanika pokazuje wąskie gardła i najlepszy następny zakup.": "🧰 The mechanic’s advisor shows the bottlenecks and the best next purchase.", "⚠ Ostrzeżenia przy montażu części oraz ryzyko awarii silnika przed startem (widoczne przy wpisowym).": "⚠ Warnings when installing parts and the risk of an engine failure before the start (shown at the entry fee).", "🔧 Nowe części: dolot, wałki rozrządu, układ paliwowy, kute wnętrze silnika, chłodnice, sprzęgła, szpera, klocki i płyn, odchudzanie. Części są dobierane do typu auta (wolnossące, turbo, kompresor).": "🔧 New parts: intake, camshafts, fuel system, forged engine internals, radiators, clutches, limited-slip diff, brake pads and fluid, weight reduction. Parts are matched to the car type (naturally aspirated, turbo, supercharged).", "Animacje": "Animations", "🎬 Animacja przyjmowania auta do zlecenia: wjazd na stanowisko z dźwiękami.": "🎬 An animation when a car is accepted for a job: it drives into the bay with sound effects.", "✨ Dodatkowe animacje w widokach zleceń, warsztatu i pracowników.": "✨ Extra animations in the Jobs, Workshop and Staff views.", "Porządki": "Tidy-up", "🧹 Usunięty samouczek – gra od razu startuje.": "🧹 The tutorial was removed – the game starts right away.", "Nowa nazwa i szybszy początek": "A new name and a faster start", "🏷 Nowa nazwa gry: Boostyard.": "🏷 The game has a new name: Boostyard.", "⏱ Szybszy początek: pierwsze cztery naprawy trwają ćwierć czasu.": "⏱ A faster start: the first four repairs take a quarter of the time.", "Wersja angielska i nowe tory": "English version and new tracks", "🌍 Gra w dwóch językach: polskim i angielskim.": "🌍 The game in two languages: Polish and English.", "🏁 Nowe tory wyścigowe: Słomczyn i Jastrząb.": "🏁 New race tracks: Słomczyn and Jastrząb."});
 </script>
 <script>
 /* ===== v26: English localization (Polish source text -> English at runtime) ===== */
