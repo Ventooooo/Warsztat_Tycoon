@@ -524,7 +524,11 @@ function fresh(){return{cash:5000,xp:0,rep:10,day:1,earned:0,done:0,up:{bays:1,t
 function save(){try{localStorage.setItem('gt_save',JSON.stringify(S))}catch(e){}}
 function load(){try{return JSON.parse(localStorage.getItem('gt_save'))}catch(e){return null}}
 /* ===== DŹWIĘK ===== */
-let AC;function beep(f=520,d=.08,t='square'){if(mute||cgMute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
+let AC;
+let VOLP=100;try{const _v=parseInt(localStorage.getItem('gt_vol'),10);if(_v>=0&&_v<=100)VOLP=_v}catch(e){}
+const volLin=()=>{const x=VOLP/100;return x*x};
+function masterOut(){try{if(!AC)return null;if(!AC.__mv){const g=AC.createGain();g.gain.value=volLin();g.connect(AC.destination);AC.__mv=g}return AC.__mv}catch(e){return null}}
+function beep(f=520,d=.08,t='square'){if(mute||cgMute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(masterOut()||AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
 function toggleMute(b){mute=!mute;b.textContent='🔊 Dźwięk: '+(mute||cgMute?'wył.':'wł.')}
 /* ===== UI POMOCNICZE ===== */
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;$('#toasts').append(e);setTimeout(()=>e.remove(),3200)}
@@ -885,7 +889,7 @@ const _s9=start;start=function(){_s9();setTimeout(dailyCheck,1500)};
 </script>
 <script>
 /* ===== data aktualizacji ===== */
-const UPD='8 grudnia 2026 · wersja 56';
+const UPD='9 grudnia 2026 · wersja 57';
 (()=>{const p=document.querySelector('#menu p');if(p)p.insertAdjacentHTML('afterend',`<p style='font-size:13px;margin:-8px 0 14px;color:var(--mut)'>🔄 Ostatnia aktualizacja: ${UPD}</p>`)})();
 const _vs10=vShop;vShop=function(){return _vs10()+`<p class='m' style='text-align:center;font-size:13px'>🔄 Ostatnia aktualizacja gry: ${UPD}</p>`};
 </script>
@@ -1289,7 +1293,7 @@ window.__EN_EXTRA={
  let bus=null,mus=null,fx=null,nb=null,eng=null,mT=null,mNext=0,mStep=0,mOn=false,tok=0;
  const ok=()=>!mute&&!cgMute&&!document.hidden;
  function ac(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
-  if(!bus){const cp=AC.createDynamicsCompressor();cp.threshold.value=-16;cp.ratio.value=4;const an=AC.createAnalyser();an.fftSize=1024;const m=AC.createGain();m.gain.value=.9;m.connect(cp);cp.connect(an);an.connect(AC.destination);bus=m;window.__an=an;
+  if(!bus){const cp=AC.createDynamicsCompressor();cp.threshold.value=-16;cp.ratio.value=4;const an=AC.createAnalyser();an.fftSize=1024;const m=AC.createGain();m.gain.value=.9;m.connect(cp);cp.connect(an);an.connect(masterOut()||AC.destination);bus=m;window.__an=an;
    mus=AC.createGain();mus.gain.value=.5;mus.connect(m);fx=AC.createGain();fx.gain.value=1;fx.connect(m);
    nb=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   return AC}catch(e){return null}}
@@ -2217,8 +2221,18 @@ window.__cw44={CW,ROLE,CREW,GRP,PT,TY,C,fee,wage,plan,build,payFor,pcTick,findOr
 </script>
 <script>
 /* ===== v37: dziennik zmian („Co nowego”) + kolejka okien po wejściu do gry ===== */
-const VER=56;
+const VER=57;
 const CHANGELOG=[
+ {
+  "v": 57,
+  "lb": "v57",
+  "d": "09.12.2026",
+  "t": "Suwak głośności",
+  "i": [
+   "🔊 Nowy suwak głośności (0–100%) reguluje cały dźwięk gry naraz: efekty, silniki i muzykę. W trybie mapy znajdziesz go w ☰ Menu, pod przyciskiem „Dźwięk”, a w trybie klasycznym w nowej karcie ⚙️ Ustawienia na dole zakładki Warsztat (obok jest przycisk włączania i wyłączania dźwięku).",
+   "💾 Ustawiona głośność zapamiętuje się w przeglądarce, a po puszczeniu suwaka usłyszysz krótki sygnał na nowym poziomie. 100% brzmi dokładnie tak jak dotychczas."
+  ]
+ },
  {
   "v": 56,
   "lb": "v56",
@@ -5520,6 +5534,45 @@ window.mapPlaces=function(){
 })();
 
 window.__EN_EXTRA=Object.assign(window.__EN_EXTRA||{},{"Mapa bez tabliczek-strzałek": "A map without arrow signs", "🗺️ Z mapy zniknęły cztery tabliczki-strzałki: „▲ Złomowisko”, „▲ Hurtownia · Giełda” i „▲ Tor wyścigowy” przy północnej krawędzi warsztatu oraz „▼ Agencja reklamowa” przy południowej. Zostały neony nad dzielnicami, napisy na samych miejscach poza warsztatem (Złomowisko, Hurtownia, Giełda, Wyścigi) i tabliczka statusu na Agencji reklamowej.": "🗺️ Four arrow signs are gone from the map: “▲ Scrapyard”, “▲ Wholesaler · Market” and “▲ Race track” at the workshop’s north edge, and “▼ Advertising agency” at its south edge. The neon boards above the districts, the labels on the places outside the workshop (Scrapyard, Wholesaler, Exchange, Races) and the status tag on the Advertising agency stay.", "🧭 Do dzielnic dojdziesz teraz, przeciągając mapę albo przyciskiem 🗺 („Miejsca na mapie”, także w ☰ Menu), a do Agencji reklamowej – klikając jej budynek albo wybierając ją z tej listy. Tekst pomocy „Jak grać” został dostosowany.": "🧭 You now reach the districts by dragging the map or with the 🗺 button (“Places on the map”, also in ☰ Menu), and the Advertising agency by clicking its building or picking it from that list. The “How to play” help text has been adjusted."});
+window.__EN_EXTRA=Object.assign(window.__EN_EXTRA||{},{"⚙️ Ustawienia": "⚙️ Settings", "🔊 Głośność": "🔊 Volume", "Głośność": "Volume", "Suwak głośności": "Volume slider", "🔊 Nowy suwak głośności (0–100%) reguluje cały dźwięk gry naraz: efekty, silniki i muzykę. W trybie mapy znajdziesz go w ☰ Menu, pod przyciskiem „Dźwięk”, a w trybie klasycznym w nowej karcie ⚙️ Ustawienia na dole zakładki Warsztat (obok jest przycisk włączania i wyłączania dźwięku).": "🔊 A new volume slider (0–100%) controls all game audio at once: effects, engines and music. In map mode it is in the ☰ Menu, under the “Sound” button, and in classic mode in the new ⚙️ Settings card at the bottom of the Workshop tab (the sound on/off button sits next to it).", "💾 Ustawiona głośność zapamiętuje się w przeglądarce, a po puszczeniu suwaka usłyszysz krótki sygnał na nowym poziomie. 100% brzmi dokładnie tak jak dotychczas.": "💾 The volume you set is remembered in the browser, and when you release the slider you hear a short beep at the new level. 100% sounds exactly as before."});
+</script>
+<script>
+/* ===== v57: suwak głośności – tryb mapy: ☰ Menu (pod przyciskiem „Dźwięk”); tryb klasyczny: karta ⚙️ Ustawienia w zakładce Warsztat ===== */
+(function(){
+ /* wygląd: wiersz z etykietą i procentem nad szerokim suwakiem (duży cel dla palca) */
+ try{const st=document.createElement('style');st.id='css57';st.textContent=
+  '.vol57{background:var(--card2);border:1px solid #ffffff1f;border-radius:12px;padding:8px 14px 4px;text-align:left}'+
+  '.vol57 .vh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}'+
+  '.vol57 .vp57{color:var(--cy);font-variant-numeric:tabular-nums;min-width:3.4ch;text-align:right}'+
+  '.vol57 input[type=range]{display:block;width:100%;margin:6px 0 4px;height:30px;accent-color:var(--cy);background:transparent;cursor:pointer}'+
+  '.card.set57 .vol57{margin-top:10px}';
+  document.head.appendChild(st)}catch(e){}
+ /* ustawienie głośności: 0–100 (%), krzywa kwadratowa (50% ≈ −12 dB), zapamiętane na urządzeniu; pływające przejście, żeby nie trzaskało */
+ function setVol(v,persist){
+  v=Math.max(0,Math.min(100,Math.round(+v)));if(isNaN(v))return VOLP;
+  VOLP=v;
+  try{const g=masterOut();if(g){const t=AC.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(volLin(),t,.015)}}catch(e){}
+  if(persist!==false){try{localStorage.setItem('gt_vol',String(v))}catch(e){}}
+  try{document.querySelectorAll('.vs57').forEach(i=>{if(+i.value!==v)i.value=v});document.querySelectorAll('.vp57').forEach(b=>{b.textContent=v+'%'})}catch(e){}
+  return v}
+ window.setVol=setVol;
+ /* wiersz z suwakiem – ten sam w ☰ Menu (tryb mapy) i w ustawieniach (tryb klasyczny) */
+ const volRow=()=>'<div class="vol57" data-vol57="1"><div class="vh"><span>🔊 Głośność</span><b class="vp57">'+VOLP+'%</b></div>'+
+  '<input type="range" class="vs57" min="0" max="100" step="1" value="'+VOLP+'" aria-label="Głośność" oninput="setVol(this.value)" onchange="setVol(this.value);beep(660,.08,\'triangle\')"></div>';
+ /* tryb mapy: ☰ Menu – wiersz zaraz pod przyciskiem „Dźwięk” (nad przełącznikiem animacji) */
+ try{const o=window.mapMenu;if(typeof o==='function')window.mapMenu=function(){const r=o.apply(this,arguments);
+  try{const bx=document.getElementById('modal');if(bx&&!bx.querySelector('[data-vol57]')){
+   const a=bx.querySelector('[onclick^="toggleMute"]');
+   if(a)a.insertAdjacentHTML('afterend',volRow())}}catch(e){}return r}}catch(e){}
+ /* tryb klasyczny: karta „⚙️ Ustawienia” w zakładce Warsztat, tuż nad kartą „🍪 Zapis gry” */
+ const setCard=()=>'<div class="card set57"><div class="row"><b>⚙️ Ustawienia</b></div><div style="margin-top:10px"><button onclick="toggleMute(this)">🔊 Dźwięk: '+(mute||cgMute?'wył.':'wł.')+'</button></div>'+volRow()+'</div>';
+ try{const _vs57=vShop;vShop=function(){let h=_vs57.apply(this,arguments);
+  if(window.__VM!=='classic')return h;
+  const a="<div class='card'><div class='row'><b>🍪 Zapis gry</b>",i=h.indexOf(a);
+  return i<0?h+setCard():h.slice(0,i)+setCard()+h.slice(i)}}catch(e){}
+ window.__vol57={get:()=>VOLP,lin:volLin,set:setVol,row:volRow,card:setCard,master:()=>(typeof AC!=='undefined'&&AC)?AC.__mv||null:null};
+})();
+
 </script>
 <script>
 /* ===== v26: English localization (Polish source text -> English at runtime) ===== */
