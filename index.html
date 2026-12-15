@@ -647,7 +647,7 @@ function tick(silent){const n=now(),ev=[];let ch=0;
  while(S.nc<=n){if(S.jobs.length<3+S.up.bays+(S.up.wait||0)){S.jobs.push(newCust(S.nc));ch=1}S.nc+=gap()}
  const bf=S.jobs.length;S.jobs=S.jobs.filter(j=>j.exp>n);if(S.jobs.length<bf){S.rep=Math.max(0,S.rep-(bf-S.jobs.length));ev.push('😠 Klient zniecierpliwiony odszedł (-rep)');ch=1}
  S.bays.forEach((b,i)=>{if(b&&b.end<=n){const pay=Math.round(b.j.p*(.6+.6*b.q));gain(pay,b.j.d*12,b.q>.7?2:b.q<.35?-2:0);S.done++;window.__ac&&__ac.job(b);S.bays[i]=null;ev.push(`✅ ${b.j.n} (${b.j.car}): +${fmt(pay)}`)}});
- S.bays.forEach((b,i)=>{const w=S.staff.find(w=>w.bay===i);if(!b&&w&&!w.tr&&S.jobs.length){const j=S.jobs.shift();S.bays[i]={j,q:Math.min(.99,QS[w.stars]+specQ(w,j)),start:n,end:n+Math.round(dur(j)*SP[w.stars]*specT(w,j)),auto:1,w:w.name,stars:w.stars,wid:w.id};ch=1}});
+ S.bays.forEach((b,i)=>{const w=S.staff.find(w=>w.bay===i);if(!b&&w&&!w.tr&&S.jobs.length){const jx=window.__jobIdxFor?__jobIdxFor(w):0;if(jx<0)return;const j=S.jobs.splice(jx,1)[0];S.bays[i]={j,q:Math.min(.99,QS[w.stars]+specQ(w,j)),start:n,end:n+Math.round(dur(j)*SP[w.stars]*specT(w,j)),auto:1,w:w.name,stars:w.stars,wid:w.id};ch=1}});
  S.cars.forEach(c=>{if(c.busy&&c.busy.end<=n){const o=SLOTS.find(s=>s.k===c.busy.k).o[c.busy.oi];c.parts[c.busy.k]=c.busy.oi;gain(0,Math.round(o.p/100));ev.push('🔧 '+CARS.find(x=>x.id===c.id).n+': zamontowano '+o.n);c.busy=null}});
  if(S.nd<=n){const mk=midK(S.nd,n),k=mk.k,c=Math.min(k,DAYCAP),d0=S.day;S.day+=k;S.nd=mk.nd;S.cand=genCand();
   if(k>1)ev.push('📅 Nie było Cię '+k+' '+dniW(k)+' (Dzień '+d0+' → '+S.day+')');
@@ -664,11 +664,13 @@ function mini(j,cb){let pos=0,dir=1,raf,sc=[];const spd=1.1+j.d*.3,z=Math.min(.4
  modal(`<h3>${j.n}</h3><p class="m">Kontrola wstępna: zatrzymaj suwak w zielonej strefie. Próba <b id="rn">1</b>/3 (spacja lub przycisk)</p><div class="zone"><div id="zn" style="left:${(.5-z/2)*100}%;width:${z*100}%"></div><div id="mk"></div></div><button class="pri" style="width:100%;font-size:20px;padding:14px" onclick="G&&G.hit()">STOP!</button>`);step()}
 function accept(i){const bi=S.bays.findIndex(b=>!b);if(bi<0){toast('⛔ Brak wolnego stanowiska – poczekaj lub rozbuduj warsztat');return}const j=S.jobs.splice(i,1)[0];S.bays[bi]={j,q:null};render();
  mini(j,q=>{const n=now(),b=S.bays[bi];b.q=q;b.start=n;b.end=n+dur(j);modal(`<h3>${q>.85?'⭐ Świetna diagnoza!':q>.5?'👍 Dobrze':'😬 Średnio...'}</h3><p>Jakość: <b>${Math.round(q*100)}%</b><br>Naprawa potrwa <b>${mmss(dur(j)/1000)}</b>, wypłata <b class="g">${fmt(Math.round(j.p*(.6+.6*q)))}</b>.</p><button class="pri" onclick="closeModal();render()">OK</button>`);render()})}
-function rush(i){const b=S.bays[i];if(!b||b.q===null)return;const c=Math.ceil((b.end-now())/125);if(S.cash<c){toast('❌ Za mało gotówki');return}S.cash-=c;b.end=now();beep(800,.15);tick()}
+/* v58: cena przyspieszenia naprawy – 8 zł/s, ale nie więcej niż ok. 35% wypłaty (proporcjonalnie do pozostałego czasu), żeby przyspieszanie tanich zleceń się opłacało */
+function rushPrice(b){const rem=Math.max(0,b.end-now()),tot=Math.max(1000,b.end-(b.start||b.end)),pay=Math.round(b.j.p*(.6+.6*(b.q==null?.5:b.q)));return Math.max(1,Math.ceil(Math.min(rem/125,pay*.35*Math.min(1,rem/tot))))}
+function rush(i){const b=S.bays[i];if(!b||b.q===null)return;const c=rushPrice(b);if(S.cash<c){toast('❌ Za mało gotówki');return}S.cash-=c;b.end=now();beep(800,.15);tick()}
 function rushCar(i){const b=S.cars[i].busy;if(!b)return;const c=Math.ceil((b.end-now())/125);if(S.cash<c){toast('❌ Za mało gotówki');return}S.cash-=c;b.end=now();beep(800,.15);tick()}
 function install(k,oi){const c=S.cars[sel],o=SLOTS.find(s=>s.k===k).o[oi];if(c.busy){toast('⏳ Auto jest w trakcie montażu');return}if(c.parts[k]===oi){toast('Już zamontowane');return}if(S.cash<o.p){toast('❌ Za mało gotówki');return}S.cash-=o.p;c.spent+=o.p;c.busy={k,oi,start:now(),end:now()+instT(o),n:o.n};beep(700,.12,'sawtooth');toast('🔧 Montaż rozpoczęty: '+o.n+' ('+mmss(instT(o)/1000)+')');render()}
 function vJobs(){const xp=S.xp%120;return`<div class="card"><div class="row"><b>Postęp do poz. ${lvl()+1}</b><span class="m">${xp}/120 XP</span></div><div class="bar"><i style="width:${xp/1.2}%"></i></div></div>
-<h3>🏭 Stanowiska</h3><div class="grid">${S.bays.map((b,i)=>`<div class="card">${!b?`<b>${i+1}. Wolne</b><p class="m">Przyjmij klienta z kolejki.</p>`:b.q===null?`<b>${i+1}. ${b.j.n}</b><p class="m">Kontrola wstępna…</p>`:`<div class="row"><b>${i+1}. ${b.j.n}${b.auto?' 🤖':''}</b><b class="tm o" data-end="${b.end}"></b></div><p class="m">${b.j.car} · wypłata ${fmt(Math.round(b.j.p*(.6+.6*b.q)))}</p><div class="bar"><i data-s="${b.start}" data-e="${b.end}"></i></div><button class="cy" style="width:100%;margin-top:8px" onclick="rush(${i})">⚡ Przyspiesz · ${fmt(Math.ceil((b.end-now())/125))}</button>`}</div>`).join('')}</div>
+<h3>🏭 Stanowiska</h3><div class="grid">${S.bays.map((b,i)=>`<div class="card">${!b?`<b>${i+1}. Wolne</b><p class="m">Przyjmij klienta z kolejki.</p>`:b.q===null?`<b>${i+1}. ${b.j.n}</b><p class="m">Kontrola wstępna…</p>`:`<div class="row"><b>${i+1}. ${b.j.n}${b.auto?' 🤖':''}</b><b class="tm o" data-end="${b.end}"></b></div><p class="m">${b.j.car} · wypłata ${fmt(Math.round(b.j.p*(.6+.6*b.q)))}</p><div class="bar"><i data-s="${b.start}" data-e="${b.end}"></i></div><button class="cy" style="width:100%;margin-top:8px" onclick="rush(${i})">⚡ Przyspiesz · ${fmt(rushPrice(b))}</button>`}</div>`).join('')}</div>
 <div class="row"><h3>🚗 Kolejka klientów</h3><span class="m">następny za <b class="tm" data-end="${S.nc}"></b></span></div>
 <div class="grid">${S.jobs.map((j,i)=>`<div class="card"><div class="row"><b>${j.n}</b><span class="g">${fmt(j.p)}</span></div><p class="m">${j.car} · ${'★'.repeat(j.d)}${'☆'.repeat(4-j.d)} · naprawa ${mmss(dur(j)/1000)} · odjedzie za <b class="tm" data-end="${j.exp}"></b></p><button class="pri" style="width:100%" onclick="accept(${i})">Przyjmij</button></div>`).join('')||'<div class="card m">Brak klientów – poczekaj na następnego.</div>'}</div>`}
 const _vt=vTune;vTune=function(){const c=S.cars[sel];return(c.busy?`<div class="card" style="border-color:var(--warn)"><div class="row"><b>🔧 Montaż: ${c.busy.n}</b><b class="tm o" data-end="${c.busy.end}"></b></div><div class="bar"><i data-s="${c.busy.start}" data-e="${c.busy.end}"></i></div><button class="cy" style="margin-top:8px" onclick="rushCar(${sel})">⚡ Przyspiesz · ${fmt(Math.ceil((c.busy.end-now())/125))}</button></div>`:'')+_vt()};
@@ -693,7 +695,7 @@ function assign(id,bi){S.staff.forEach(o=>{if(o.bay===bi)o.bay=null});S.staff.fi
 function assignMenu(id){modal(`<h3>Przypisz do stanowiska</h3><div style="display:grid;gap:8px">${S.bays.map((b,i)=>`<button class="cy" onclick="assign('${id}',${i})">Stanowisko ${i+1}${S.staff.find(w=>w.bay===i)?' (zajmie miejsce: '+S.staff.find(w=>w.bay===i).name+')':''}</button>`).join('')}<button onclick="closeModal()">Anuluj</button></div>`)}
 const candRow=(c,bi)=>`<div class="row" style="margin:6px 0"><span><b>${c.name}</b> <span style="color:var(--warn)">${starS(c.stars)}</span> <span class="tag">${specTxt(c)}</span><br><span class="m">szybkość ×${(1/SP[c.stars]).toFixed(1)} · jakość ${Math.round(QS[c.stars]*100)}% · ${fmt(c.wage)}/dzień</span></span><button class="cy" onclick="hire('${c.id}'${bi==null?'':','+bi})">Zatrudnij · ${fmt(c.fee)}</button></div>`;
 function openBay(bi){const b=S.bays[bi],w=S.staff.find(w=>w.bay===bi);let h=`<h3>Stanowisko ${bi+1}</h3>`;
- if(b&&b.q!==null){h+=`<p>${b.j.n} · ${b.j.car}${b.w?'<br>👷 '+b.w+' '+starS(b.stars):''}</p><div class="row"><b class="tm o" data-end="${b.end}"></b><span class="g">${fmt(Math.round(b.j.p*(.6+.6*b.q)))}</span></div><div class="bar"><i data-s="${b.start}" data-e="${b.end}"></i></div><button class="cy" style="margin-top:10px" onclick="closeModal();rush(${bi})">⚡ Przyspiesz · ${fmt(Math.ceil((b.end-now())/125))}</button>`}
+ if(b&&b.q!==null){h+=`<p>${b.j.n} · ${b.j.car}${b.w?'<br>👷 '+b.w+' '+starS(b.stars):''}</p><div class="row"><b class="tm o" data-end="${b.end}"></b><span class="g">${fmt(Math.round(b.j.p*(.6+.6*b.q)))}</span></div><div class="bar"><i data-s="${b.start}" data-e="${b.end}"></i></div><button class="cy" style="margin-top:10px" onclick="closeModal();rush(${bi})">⚡ Przyspiesz · ${fmt(rushPrice(b))}</button>`}
  else if(b){h+='<p class="m">Trwa kontrola wstępna…</p>'}
  else if(w){h+=`<div class="card"><b>👷 ${w.name}</b> <span style="color:var(--warn)">${starS(w.stars)}</span><p class="m">Pracuje tu automatycznie – podejmie kolejnego klienta z kolejki. Pensja ${fmt(w.wage)}/dzień.</p><button onclick="fire('${w.id}');openBay(${bi})">Zwolnij</button></div>`}
  else{h+=`<h4 style="margin:8px 0">🔧 Napraw sam</h4>${S.jobs.map((j,i)=>`<button class="pri" style="width:100%;margin:4px 0" onclick="closeModal();accept(${i},${bi})">${j.n} · ${j.car} · ${fmt(j.p)} · ${mmss(dur(j)/1000)}</button>`).join('')||'<p class="m">Brak klientów w kolejce.</p>'}<h4 style="margin:12px 0 4px">👷 Zatrudnij pracownika</h4>${S.cand.map(c=>candRow(c,bi)).join('')||'<p class="m">Brak kandydatów – nowi jutro.</p>'}`}
@@ -757,12 +759,15 @@ const OPP=[['Arvane Wynoro',22],['Arvane Xargal',19.5],['Orvane Lynxar',17.5],['
 TABS.splice(3,0,['race','🏎️','Wyścigi']);
 /* --- potwierdzenia zakupów --- */
 function ask(t,fn){window._ok=fn;modal(`<h3>🛒 Potwierdzenie zakupu</h3><p>${t}</p><div class='row'><button onclick='closeModal()'>Anuluj</button><button class='pri' onclick='closeModal();_ok()'>Kupuję</button></div>`)}
-const _bu2=buyUp;buyUp=function(k){const u=UPS.find(x=>x.k===k),n=S.up[k];if(!u||n>=u.max){_bu2(k);return}ask(`Czy chcesz kupić <b>${k==='bays'?'stanowisko '+(n+1):u.n}</b> za <b>${fmt(u.base*(k==='bays'?n:n+1))}</b>?`,()=>_bu2(k))};
+/* v58: dopełniacz/biernik nazw ulepszeń w oknie zakupu + informacja o zmianie kosztów dziennych */
+const UPACC={dyno:'Hamownię',paint:'Lakiernię',parts:'Hurtownię części',wait:'Poczekalnię z kawą',lounge:'Strefę VIP',floor:'Nową posadzkę',mech:'mechanika'};
+function upCostNote(k){try{if(typeof dayTot!=='function'||!S||!S.up)return'';const b0=dayTot();S.up[k]=(S.up[k]||0)+1;let b1;try{b1=dayTot()}finally{S.up[k]-=1}const d=b1-b0;if(!d)return'';return`<div class='card' style='margin:8px 0;padding:10px'><div class='row'><span class='m'>Koszty dzienne warsztatu</span><b class='${d>0?'r':'g'}'>${d>0?'+':'−'}${Math.abs(d).toLocaleString('pl-PL')} zł/dzień</b></div><div class='row'><span class='m'>Było → będzie</span><b>${b0.toLocaleString('pl-PL')} → ${b1.toLocaleString('pl-PL')} zł/dzień</b></div></div>`}catch(e){return''}}
+const _bu2=buyUp;buyUp=function(k){const u=UPS.find(x=>x.k===k),n=S.up[k];if(!u||n>=u.max){_bu2(k);return}ask(`Czy chcesz kupić <b>${k==='bays'?'stanowisko '+(n+1):(UPACC[k]||u.n)}</b> za <b>${fmt(u.base*(k==='bays'?n:n+1))}</b>?`+upCostNote(k),()=>_bu2(k))};
 const _in=install;install=function(k,oi){const c=S.cars[sel],o=SLOTS.find(s=>s.k===k).o[oi];if(c.busy||c.parts[k]===oi){_in(k,oi);return}ask(`Czy chcesz kupić i zamontować <b>${o.n}</b> za <b>${fmt(o.p)}</b>?`,()=>_in(k,oi))};
 const _bc=buyCar;buyCar=function(id){const b=CARS.find(x=>x.id===id);ask(`Czy chcesz kupić <b>${b.n}</b> za <b>${fmt(b.p)}</b>?`,()=>_bc(id))};
 const _pt=paint;paint=function(c){ask(`Czy chcesz przemalować auto za <b>${fmt(300)}</b>?`,()=>_pt(c))};
 const _hi=hire;hire=function(id,bi){const c=S.cand.find(x=>x.id===id);if(!c)return;ask(`Czy chcesz zatrudnić <b>${c.name}</b> (${starS(c.stars)}) za <b>${fmt(c.fee)}</b>? Pensja ${fmt(c.wage)}/dzień.`,()=>_hi(id,bi))};
-const _ru=rush;rush=function(i){const b=S.bays[i];if(!b||b.q===null)return;ask(`Czy chcesz przyspieszyć naprawę za <b>${fmt(Math.ceil((b.end-now())/125))}</b>?`,()=>_ru(i))};
+const _ru=rush;rush=function(i){const b=S.bays[i];if(!b||b.q===null)return;ask(`Czy chcesz przyspieszyć naprawę za <b>${fmt(rushPrice(b))}</b>?`,()=>_ru(i))};
 const _rc=rushCar;rushCar=function(i){const b=S.cars[i].busy;if(!b)return;ask(`Czy chcesz przyspieszyć montaż za <b>${fmt(Math.ceil((b.end-now())/125))}</b>?`,()=>_rc(i))};
 /* --- reklama --- */
 function adMul(){const a=S&&S.ad;return a&&a.until>now()?ADS[a.lvl-1][2]:1}
@@ -828,7 +833,10 @@ save=function(){try{if(!S)return;const o={...S};delete o.cand;const j=JSON.strin
  try{o.jobs=[];const b=enc(JSON.stringify(o)),n=Math.ceil(b.length/CSZ);for(let i=0;i<n;i++)ckSet(CK+i,b.slice(i*CSZ,(i+1)*CSZ));ckSet(CK+'n',n);for(let i=n;i<12;i++)if(ckGet(CK+i)!==null)ckDel(CK+i);ckOK=ckGet(CK+'n')!==null}catch(e){ckOK=false}
  lastSave=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})}catch(e){}};
 load=function(){const fx=o=>{if(o)o.jobs=o.jobs||[];return o};
- try{const n=+ckGet(CK+'n');if(n){let b='';for(let i=0;i<n;i++){const p=ckGet(CK+i);if(p===null)throw 0;b+=p}return fx(JSON.parse(dec(b)))}}catch(e){}
+ try{const n=+ckGet(CK+'n');if(n){let b='';for(let i=0;i<n;i++){const p=ckGet(CK+i);if(p===null)throw 0;b+=p}const o=fx(JSON.parse(dec(b)));
+  /* v58: ciasteczko nie niesie kolejki klientów (jobs=[]) – bierzemy ją z pamięci przeglądarki, jeśli to ten sam zapis */
+  if(!o.jobs.length)try{const l=JSON.parse(localStorage.getItem('gt_save_local')||'null');if(l&&Array.isArray(l.jobs)&&l.jobs.length&&Math.abs((l.t||0)-(o.t||0))<=30000)o.jobs=l.jobs}catch(e){}
+  return o}}catch(e){}
  try{let j=localStorage.getItem('gt_save_local');if(!j)for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('gt_save')===0){j=localStorage.getItem(k);break}}return j?fx(JSON.parse(j)):null}catch(e){return null}};
 function saveNow(){save();toast('💾 Zapisano');render()}
 function askDel(){modal(`<h3>Usunąć zapis?</h3><p>Cały postęp zostanie skasowany z ciasteczek tej przeglądarki.</p><div class='row'><button onclick='closeModal()'>Anuluj</button><button class='pri' onclick='delSave()'>Usuń</button></div>`)}
@@ -853,11 +861,11 @@ const dIdx=()=>didx(Date.now()),hasInv=(k,oi)=>(S.inv||[]).findIndex(x=>x.k===k&
 [['Wymiana rozrządu',1500,3,2],['Wymiana sprzęgła',1700,3,3],['Wymiana opon i wyważenie',200,1,0],['Geometria kół',350,1,1],['Serwis klimatyzacji',450,2,1],['Wymiana akumulatora',300,1,0],['Naprawa układu wydechowego',700,2,1],['Pompa wody i płyn chłodniczy',800,2,2],['Wymiana wtryskiwaczy',1900,3,3],['Regeneracja turbosprzężarki',2600,4,4],['Remont skrzyni biegów',3200,4,5],['Naprawa elektryki',900,3,2],['Uszczelka pod głowicą',2400,4,4],['Tarcze i klocki',650,2,0]].forEach(j=>JOBS.push(j));
 /* --- 58 aut z realnymi parametrami --- */
 const OLDC={mikro:[60,102,960,14.5,38,4000],volta:[245,370,1400,6.2,68,34000],sakura:[250,275,1240,6.1,80,42000],kaze:[255,294,1280,5.3,80,52000],alpen:[310,380,1500,4.9,76,70000],bavaro:[343,365,1495,5.2,82,68000],thunder:[485,637,2000,4.3,58,110000],raiden:[330,392,1560,5,84,90000]};
-CARS.forEach(c=>{const o=OLDC[c.id];if(o){c.hp=o[0];c.nm=o[1];c.kg=o[2];c.t=o[3];c.hd=o[4];c.p=o[5]}});
+CARS.forEach(c=>{const o=OLDC[c.id];if(o){c.hp=o[0];c.nm=o[1];c.kg=o[2];c.t=o[3];c.hd=o[4];c.p=o[5];c.d=o[0]+' KM · '+o[1]+' Nm · '+o[2]+' kg · 0–100 w '+o[3]+' s'+(c.d?' · '+c.d:'')}});
 const CP=['#e63946','#3a86ff','#f4a261','#2ee59d','#7b2cbf','#ffd60a','#c0c8d8','#111111','#ff2d9b','#1d3557'];
 'fiesta,Helvane Kaixar ST,26000,200,290,1260,6.5,66,h;focus,Helvane Terahel ST,34000,250,360,1440,6.3,68,g;focusrs,Helvane Paxmira RS,62000,350,440,1550,4.7,78,g;civic,Iskorra Galtal R,58000,320,400,1380,5.7,80,g;golfr,Brennor Teracal R,56000,320,420,1480,4.7,78,g;a45,Kestrix Wynsol,90000,421,500,1550,3.9,80,g;clio,Lumarin Quinpax RS,24000,200,240,1280,6.6,70,h;megane,Lumarin Lynquin RS,50000,300,400,1450,5.7,76,g;i30n,Morvane Mornav,40000,280,392,1450,6.1,72,g;yaris,Nelvaro Daxlyn,52000,261,360,1280,5.5,78,h;corsa,Orvane Fynzel,22000,192,230,1200,6.8,64,h;mini,Quorrel Vormira,36000,231,320,1250,6.1,74,h;swift,Savrine Lyncal,17000,140,230,1000,8.1,66,h;abarth,Tervane Umakai,22000,180,230,1100,6.7,62,h;leon,Ulmara Helika,46000,300,400,1450,5.7,74,g;octrs,Velkora Xarsev RS Tourer,36000,245,370,1450,6.6,66,s;mx5,Dovren Fynrav,36000,184,205,1050,6.5,80,c;gr86,Nelvaro Galmor,42000,234,250,1280,6.1,80,c;supra,Nelvaro Morwyn,76000,340,500,1520,4.3,82,c;supra4,Nelvaro Ravwyn,70000,330,427,1500,4.6,78,c;evo,Zephrin Mornav,54000,300,392,1400,4.8,76,s;sti,Aldrake Nexryn,48000,300,407,1500,5.2,76,s;s2000,Iskorra Miramor,40000,240,208,1250,5.6,82,c;nsx,Iskorra Lynbol,80000,280,295,1350,5.8,84,c;z350,Caldris Lumaori,38000,300,358,1450,5.7,72,c;z370,Caldris Fynrav,46000,328,363,1470,5.2,74,c;gtr35,Caldris Heloro GT,160000,570,637,1740,2.9,86,c;rx8,Dovren Xarpax,28000,231,211,1370,6.4,74,c;integra,Iskorra Zanika R,36000,200,190,1100,6.7,82,c;m2,Falmora Kainav,98000,410,550,1600,4.2,84,c;m3e92,Falmora Sevzel,70000,420,400,1655,4.6,80,c;m4,Falmora Vorfyn,130000,510,650,1730,3.8,84,c;m5,Falmora Quinuma,180000,625,750,1940,3.4,86,s;rs3,Eskarin Miratera RS,90000,400,480,1560,3.8,82,g;rs4,Eskarin Oroxar RS Tourer,110000,450,600,1790,4.1,80,s;rs6,Eskarin Orivex RS Tourer,170000,600,800,2025,3.6,82,s;rs7,Eskarin Velsev RS,175000,600,800,2065,3.6,82,s;ttrs,Eskarin Oriquin RS,85000,400,480,1450,3.7,80,c;r8,Eskarin Kelbol,220000,610,560,1650,3.2,88,c;c63,Kestrix Vorvex,135000,510,700,1840,4.0,82,s;e63,Kestrix Umatal,190000,612,850,2000,3.4,82,s;amggt,Kestrix Fynrav GT,230000,585,700,1645,3.7,88,c;c911,Borlund Lynori,240000,450,530,1500,3.7,90,c;cayman,Borlund Fyngal GT,160000,400,420,1450,4.5,90,c;mustang,Helvane Fynyor GT,96000,450,529,1700,4.3,70,m;camaro,Corvane Arorav,98000,455,617,1700,4.2,74,m;corvette,Corvane Ravxar,210000,495,637,1530,3.0,88,c;hellcat,Gavrin Kelkai,185000,717,881,2000,3.6,62,m;viper,Gavrin Zelpax,200000,645,813,1560,3.5,82,c;raptor,Helvane Quinjor Truck,120000,450,691,2500,5.1,40,m'.split(';').forEach((r,i)=>{const a=r.split(',');CARS.push({id:a[0],n:a[1],p:+a[2],hp:+a[3],nm:+a[4],kg:+a[5],t:+a[6],hd:+a[7],col:CP[i%10],d:a[3]+' KM · '+a[4]+' Nm · '+a[5]+' kg · 0–100 w '+a[6]+' s'});SH[a[0]]=a[8]});
 const _st=stats;stats=function(c){const s=_st(c),b=s.b,k=Math.min(1.7,Math.max(.6,Math.sqrt(b.hp/200)));s.hp=Math.round(b.hp+(s.hp-b.hp)*k);s.nm=Math.round(b.nm*s.hp/b.hp);s.t=Math.max(1.9,b.t*Math.pow(b.hp/s.hp,.7)).toFixed(1);return s};
-const _vg=vGarage;vGarage=function(){const all=CARS.slice(),own=new Set(S.cars.map(c=>c.id));CARS.length=1;all.slice(1).forEach(b=>{const p=b.p;if(own.has(b.id)||sf===0||(sf===1&&p<40000)||(sf===2&&p>=40000&&p<=100000)||(sf===3&&p>100000))CARS.push(b)});let h;try{h=_vg()}finally{CARS.length=0;CARS.push(...all)}return h.replace('<h3>Salon aut</h3>',`<div class='row' style='gap:6px;flex-wrap:wrap;margin-top:12px'>${SFN.map((x,i)=>`<button class='${i===sf?'pri':''}' style='padding:6px 12px' onclick='setSF(${i})'>${x}</button>`).join('')}</div><h3>Salon aut (${all.length-1} modeli)</h3>`)};
+const _vg=vGarage;vGarage=function(){const all=CARS.slice(),own=new Set(S.cars.map(c=>c.id));CARS.length=1;all.slice(1).forEach(b=>{const p=b.p;if(own.has(b.id)||sf===0||(sf===1&&p<40000)||(sf===2&&p>=40000&&p<=100000)||(sf===3&&p>100000))CARS.push(b)});let h;try{h=_vg()}finally{CARS.length=0;CARS.push(...all)}return h.replace('<h3>Salon aut</h3>',`<div class='row' style='gap:6px;flex-wrap:wrap;margin-top:12px'>${SFN.map((x,i)=>`<button class='${i===sf?'pri':''}' style='padding:6px 12px' onclick='setSF(${i})'>${x}</button>`).join('')}</div><h3>Salon aut (${all.length-1} modeli)</h3><p class='m' style='margin:0 0 6px'>Do kupienia: ${all.length-1} modeli. Auto startowe nie jest na sprzedaż, więc razem z nim kolekcja w Muzeum liczy ${all.length}.</p>`)};
 function setSF(n){sf=n;render()}
 /* --- magazyn części: ponowny montaż za 250 zł --- */
 const _mg9=migrate;migrate=function(){_mg9();S.inv=S.inv||[];S.dr=S.dr||{last:-1,streak:0,got:-1};S.cc=S.cc||0};
@@ -932,8 +940,8 @@ vRace=function(){const bar=`<div class='row' style='gap:8px;margin-bottom:8px'><
 function vTrack(){const c=S.cars[sel],a=trStats(c),rl=(S.rt&&S.rt[trk])||1,br=(l,v)=>`<div><div class='row'><span class='m'>${l}</span><b>${Math.round(v)}</b></div><div class='bar'><i style='width:${v}%'></i></div></div>`;
  return`<p class='m'>Wy\u015bcig torowy (1 okr\u0105\u017cenie): liczy si\u0119 <b>przyspieszenie, hamowanie i skr\u0119canie</b>. W trakcie okr\u0105\u017cenia trafiasz w zielon\u0105 stref\u0119 na starcie, w punkcie hamowania i w zakr\u0119cie.</p>
 <div class='card'><div class='row'><b>\ud83c\udfce\ufe0f ${stats(c).b.n}</b><select onchange='sel=+this.value;render()' style='background:var(--card2);color:var(--tx);border:0;padding:8px;border-radius:8px;font:inherit'>${S.cars.map((x,i)=>`<option value='${i}' ${i==sel?'selected':''}>${CARS.find(y=>y.id===x.id).n}</option>`).join('')}</select></div><div class='grid' style='margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))'>${br('Przyspieszenie',a.acc)}${br('Hamowanie',a.brk)}${br('Skr\u0119canie',a.cor)}</div><p class='m'>Zale\u017cy od mocy, masy, hamulc\u00f3w, zawieszenia i felg.</p></div>
-<h3>Wybierz tor</h3><div class='grid'>${TRK.map((t,i)=>`<div class='card' style='${i===trk?'border-color:var(--cy)':''}'><b>\ud83c\udfc1 ${t[0]}</b><p class='m'>${t[1]}<br>Znaczenie: moc ${Math.round(TM[i][1]*100)}% \u00b7 hamowanie ${Math.round(TM[i][2]*100)}% \u00b7 zakr\u0119ty ${Math.round(TM[i][3]*100)}%<br>Post\u0119p: poziom ${(S.rt&&S.rt[i])||1}/10<br>Tw\u00f3j czas: <b>${fmtLap(trLap(trScore(c,i),i))}</b></p><button class='${i===trk?'pri':''}' style='width:100%' onclick='trk=${i};render()'>${i===trk?'\u2714 Wybrany':'Wybierz tor'}</button></div>`).join('')}</div>
-<h3>Przeciwnicy \u2013 ${TRK[trk][0]} (10 poziom\u00f3w)</h3><div class='grid'>${TOPP[trk].map((o,i)=>`<div class='card'><div class='row'><b>Poziom ${i+1}</b><span style='color:var(--warn)'>${starS(Math.ceil((i+1)/2))}</span></div><p>${o[0]}<br><span class='m'>okr\u0105\u017cenie ~${fmtLap(trLap(TSC[i],trk))} \u00b7 wpisowe ${fmt(150*(i+1))} \u00b7 nagroda ${fmt(400*(i+1))}</span></p><button class='pri' style='width:100%' ${i+1>rl?'disabled':''} onclick='askTrack(${i})'>${i+1>rl?'\ud83d\udd12 Zablokowane':'Je\u017adzij'}</button></div>`).join('')}</div>`}
+<h3>Wybierz tor</h3><div class='grid'>${TRK.map((t,i)=>`<div class='card' style='${i===trk?'border-color:var(--cy)':''}'><b>\ud83c\udfc1 ${t[0]}</b><p class='m'>${t[1]}<br>Znaczenie: moc ${Math.round(TM[i][1]*100)}% \u00b7 hamowanie ${Math.round(TM[i][2]*100)}% \u00b7 zakr\u0119ty ${Math.round(TM[i][3]*100)}%<br>Post\u0119p: poziom ${(S.rt&&S.rt[i])||1}/10<br>Szacowany czas okrążenia: <b>${fmtLap(trLap(trScore(c,i),i))}</b></p><button class='${i===trk?'pri':''}' style='width:100%' onclick='trk=${i};render()'>${i===trk?'\u2714 Wybrany':'Wybierz tor'}</button></div>`).join('')}</div>
+<h3>Przeciwnicy \u2013 ${TRK[trk][0]} (10 poziom\u00f3w)</h3><div class='grid'>${TOPP[trk].map((o,i)=>`<div class='card'><div class='row'><b>Poziom ${i+1}</b><span style='color:var(--warn)'>${starS(Math.ceil((i+1)/2))}</span></div><p>${o[0]}<br><span class='m'>okr\u0105\u017cenie ~${fmtLap(trLap(TSC[i],trk))} \u00b7 wpisowe ${fmt(150*(i+1))} \u00b7 nagroda ${fmt(400*(i+1))}</span></p><button class='pri' style='width:100%' ${i+1>rl?'disabled':''} onclick='askTrack(${i})'>${i+1>rl?'\ud83d\udd12 Zablokowane':'Jedź'}</button></div>`).join('')}</div>`}
 function askTrack(i){ask(`Wpisowe na <b>${TRK[trk][0]}</b> (przeciwnik: ${TOPP[trk][i][0]}): <b>${fmt(150*(i+1))}</b>. Wchodzisz?`,()=>trackRace(i))}
 function trackRace(i){const L=i+1,fee=150*L;if(S.cash<fee){toast('\u274c Za ma\u0142o got\u00f3wki na wpisowe');return}S.cash-=fee;render();
  const T=trk,c=S.cars[sel],a=trStats(c),PH=[['\ud83d\udea6 Start','Przyspieszenie',a.acc,'GAZ!'],['\ud83d\uded1 Hamowanie','Hamowanie',a.brk,'HAMUJ!'],['\u21aa\ufe0f Zakr\u0119t','Skr\u0119canie',a.cor,'SKR\u0118\u0106!']],qs=[],zw=v=>Math.min(.4,.1+v/100*.3);let ph=0,pos=0,dir=1,raf;
@@ -1027,9 +1035,9 @@ const _tk16=tick;tick=function(s){const fin=S?S.bays.filter(b=>b&&b.auto&&b.end<
  if(ch)render();return r};
 function wCard(w){const jb=w.jobs||0,t=w.tr;return`<div class='card'><div class='row'><b>${w.name}</b><span style='color:var(--warn)'>${starS(w.stars)}</span></div><p class='m'>Szybko\u015b\u0107 \u00d7${(1/SP[w.stars]).toFixed(1)} \u00b7 jako\u015b\u0107 ${Math.round(QS[w.stars]*100)}%<br>Pensja ${fmt(w.wage)}/dzie\u0144 \u00b7 ${w.bay==null?'nieprzypisany':'stanowisko '+(w.bay+1)}<br>\ud83d\udd27 Wykonane naprawy: <b>${jb}</b></p>${t?`<div class='row'><b>\ud83c\udf93 Szkolenie \u2192 ${starS(t.to)}</b><b class='tm o' data-end='${t.end}'></b></div><div class='bar'><i data-s='${t.start}' data-e='${t.end}'></i></div>`:''}<div class='row' style='margin-top:8px;gap:6px'><button class='cy' data-id='${w.id}' onclick='assignMenu(this.dataset.id)'>Przypisz</button>${w.stars<5&&!t?`<button class='pri' data-id='${w.id}' onclick='trainUI(this.dataset.id)'>\ud83c\udf93 Szkolenie</button>`:''}<button data-id='${w.id}' onclick='fire(this.dataset.id)'>Zwolnij</button></div></div>`}
 const _vsf16=vStaff;vStaff=function(){const h=_vsf16(),a=h.indexOf('<h3>\ud83d\udc77 Zatrudnieni'),b=h.indexOf('<div class="row"><h3>\ud83d\udccb Kandydaci');if(a<0||b<=a)return h;return h.slice(0,a)+`<h3>\ud83d\udc77 Zatrudnieni (${S.staff.length}/${S.bays.length})</h3><div class='grid'>${S.staff.map(wCard).join('')||'<div class="card m">Nikogo jeszcze nie zatrudniasz.</div>'}</div>\n`+h.slice(b)};
-function trainUI(id){const w=S.staff.find(x=>x.id===id);if(!w||w.stars>=5||w.tr)return;const q=TRN[w.stars],jb=w.jobs||0,rq=[['Wykonane naprawy',jb,q.jobs],['Poziom warsztatu',lvl(),q.lvl],['Reputacja',S.rep,q.rep]],ok=rq.every(r=>r[1]>=r[2]);
+function trainUI(id){const w=S.staff.find(x=>x.id===id);if(!w||w.stars>=5||w.tr)return;const q=TRN[w.stars],jb=w.jobs||0,rq=[['Wykonane naprawy',jb,q.jobs],['Poziom warsztatu',lvl(),q.lvl],['Najwyższa reputacja',Math.max(S.rep,S.repPk||0),q.rep]],ok=rq.every(r=>r[1]>=r[2]);
  modal(`<h3>\ud83c\udf93 Szkolenie: ${w.name}</h3><p>${starS(w.stars)} \u2192 <b style='color:var(--warn)'>${starS(w.stars+1)}</b></p>${rq.map(r=>`<div class='row' style='margin:4px 0'><span>${r[1]>=r[2]?'\u2705':'\u274c'} ${r[0]}</span><b>${r[1]}/${r[2]}</b></div>`).join('')}<p class='m'>Koszt: <b>${fmt(trCost(q))}</b> \u00b7 czas: <b>${trMin(q)} min</b> (w tym czasie pracownik nie pracuje). Po szkoleniu pensja ro\u015bnie do ${fmt(WG[w.stars+1])}/dzie\u0144.</p><div class='row'><button onclick='closeModal()'>Anuluj</button><button class='pri' data-id='${id}' ${ok?'':'disabled'} onclick='startTrain(this.dataset.id)'>Rozpocznij</button></div>`)}
-function chkTrain(w){const q=TRN[w.stars];if(!q||w.tr)return 'busy';if((w.jobs||0)<q.jobs||lvl()<q.lvl||S.rep<q.rep)return 'req';if(w.bay!=null&&S.bays[w.bay])return 'work';if(S.cash<trCost(q))return 'cash';return''}
+function chkTrain(w){const q=TRN[w.stars];if(!q||w.tr)return 'busy';if((w.jobs||0)<q.jobs||lvl()<q.lvl||Math.max(S.rep,S.repPk||0)<q.rep)return 'req';if(w.bay!=null&&S.bays[w.bay])return 'work';if(S.cash<trCost(q))return 'cash';return''}
 function startTrain(id){const w=S.staff.find(x=>x.id===id);if(!w)return;const c=chkTrain(w);if(c==='work'){toast('\u23f3 Poczekaj, a\u017c '+w.name+' sko\u0144czy napraw\u0119');return}if(c==='cash'){toast('\u274c Za ma\u0142o got\u00f3wki');return}if(c){toast('\u26d4 Nie spe\u0142nione wymagania');return}const q=TRN[w.stars];
  ask(`Czy chcesz rozpocz\u0105\u0107 szkolenie <b>${w.name}</b> (${starS(w.stars)} \u2192 ${starS(w.stars+1)}) za <b>${fmt(trCost(q))}</b>? Potrwa ${trMin(q)} min.`,()=>{const k=chkTrain(w);if(k){toast(k==='cash'?'\u274c Za ma\u0142o got\u00f3wki':'\u26d4 Nie mo\u017cna rozpocz\u0105\u0107 szkolenia');return}S.cash-=trCost(q);w.tr={to:w.stars+1,start:now(),end:now()+trMin(q)*60000};beep(800,.2,'sine');toast('\ud83c\udf93 Szkolenie rozpocz\u0119te: '+w.name);render()})}
 
@@ -1096,8 +1104,16 @@ adPanel=function(){const a=S.ad&&S.ad.until>now()?S.ad:null,dur=adMin(),l0=repLv
 </script>
 <script>
 /* ===== v20: ulepszone okno potwierdzenia zakupu (koszt, saldo, blokada gdy brak gotowki) ===== */
-ask=function(t,fn){window._ok=fn;const m=[...t.matchAll(/<b>([\d\s]+)\s?z\u0142<\/b>/g)],c=m.length?+m[m.length-1][1].replace(/\D/g,''):null,ok=c==null||S.cash>=c,lab=/Wpisowe/.test(t)?'Wchodz\u0119':/szkolenie/.test(t)?'Rozpocznij':/Aurora/.test(t)?'Wlewam':'Kupuj\u0119';
- modal(`<h3>\ud83d\uded2 Potwierdzenie zakupu</h3><p>${t}</p>${c==null?'':`<div class='card' style='margin:8px 0;padding:10px'><div class='row'><span class='m'>Twoja got\u00f3wka</span><b>${fmt(S.cash)}</b></div><div class='row'><span class='m'>Koszt</span><b class='r'>\u2212${fmt(c)}</b></div><div class='row'><span class='m'>Po zakupie</span><b class='${ok?'g':'r'}'>${fmt(S.cash-c)}</b></div></div>${ok?'':`<p class='r' style='margin:6px 0'>\u274c Brakuje ${fmt(c-S.cash)}</p>`}`}<div class='row'><button onclick='closeModal()'>Anuluj</button><button class='pri' ${ok?'':'disabled'} onclick='closeModal();_ok()'>${lab}</button></div>`)};
+/* v58: rodzaj potwierdzanej czynności -> [tytuł, podpis przycisku, podpis wiersza „po operacji"] */
+function askKind(t){const P=[[/Wpisowe/,'🏁 Potwierdzenie startu','Wchodzę'],[/Start ligowy/,'🏁 Potwierdzenie startu','Startuję'],[/Zapis do ligi/,'🏁 Potwierdzenie zapisu','Zapisuję się'],
+ [/szkolenie/,'🎓 Potwierdzenie szkolenia','Rozpocznij'],[/awansować/,'⭐ Potwierdzenie awansu','Awansuję'],[/zatrudnić/,'👷 Potwierdzenie zatrudnienia','Zatrudniam'],
+ [/[Pp]rzyspieszyć/,'⚡ Potwierdzenie przyspieszenia','Przyspieszam'],[/strojenie mapy/,'🎛 Potwierdzenie strojenia','Stroję'],[/przemalować/,'🎨 Potwierdzenie malowania','Maluję'],
+ [/wlać w projekt Aurora|wlać do projektu Aurora|poprawki w Aurorze/,'🏆 Potwierdzenie inwestycji','Wlewam'],
+ [/wybrać opcj|wybrać odpowied|rozwiązać zdarzenie|odwołać się/,'✅ Potwierdzenie decyzji','Potwierdzam'],
+ [/Rozpocząć etap|Ekipa|zlecić serwis|odrestauruje/,'🔧 Potwierdzenie zlecenia','Zlecam']];
+ for(const p of P)if(p[0].test(t))return[p[1],p[2],'Po opłacie'];return['🛒 Potwierdzenie zakupu','Kupuję','Po zakupie']}
+ask=function(t,fn){window._ok=fn;const m=[...t.matchAll(/<b>([\d\s]+)\s?zł<\/b>/g)],c=m.length?+m[m.length-1][1].replace(/\D/g,''):null,ok=c==null||S.cash>=c,kd=askKind(t),lab=kd[1];
+ modal(`<h3>${kd[0]}</h3><p>${t}</p>${c==null?'':`<div class='card' style='margin:8px 0;padding:10px'><div class='row'><span class='m'>Twoja got\u00f3wka</span><b>${fmt(S.cash)}</b></div><div class='row'><span class='m'>Koszt</span><b class='r'>\u2212${fmt(c)}</b></div><div class='row'><span class='m'>${kd[2]}</span><b class='${ok?'g':'r'}'>${fmt(S.cash-c)}</b></div></div>${ok?'':`<p class='r' style='margin:6px 0'>\u274c Brakuje ${fmt(c-S.cash)}</p>`}`}<div class='row'><button onclick='closeModal()'>Anuluj</button><button class='pri' ${ok?'':'disabled'} onclick='closeModal();_ok()'>${lab}</button></div>`)};
 
 </script>
 <script>
@@ -1181,7 +1197,17 @@ const useParts=(id,q)=>{if((S.st[id]||0)<q)return false;S.st[id]-=q;return true}
 function mkBuy(id,q){ask(`Czy chcesz kupić <b>${q}× ${PN[id]}</b> za <b>${fmt(S.mk.p[id]*q)}</b>?`,()=>buyPart(id,q))}
 function vMarket(){const m=S.mk;return`<div class='row'><h3>📈 Giełda części</h3><span class='m'>zmiana cen za <b class='tm' data-end='${m.next}'></b></span></div><p class='m'>Ceny wahają się o ±15% co 60 s. Kupuj w dołku, a części zużywaj przy renowacjach na złomowisku, zleceniach premium (🔩) i projekcie Aurora. Sprzedaż ze spreadem −10%.</p><p class='m'>Zamówienia hurtowe (50–100 szt.) są o 10% tańsze od ceny rynkowej, a sprzedaż hurtowa odbywa się po cenie niższej o 20%.</p><div class='grid'>${PARTS.map(p=>{const k=p[0],c=m.p[k],r=c/p[3],h=m.h[k],pc=Math.round((r-1)*100),have=S.st[k]||0;return`<div class='card' style='${r<.85?'border-color:#2ee59d':''}'><div class='row'><b>${p[2]} ${p[1]}</b>${r<.85?"<span class='tag' style='background:#2ee59d33;color:#2ee59d'>DOŁEK</span>":r>1.15?"<span class='tag' style='background:#ff2d5533;color:#ff6b81'>SZCZYT</span>":''}</div><div class='row' style='margin:6px 0'><b class='o'>${fmt(c)}</b><b style='color:${pc<=0?'#2ee59d':'#ff6b81'}'>${pc>0?'+':''}${pc}%</b>${spark(h)}</div><p class='m'>W magazynie: <b>${have}</b>${have?' (śr. koszt '+fmt(S.avg[k])+')':''}</p><div class='row' style='gap:6px'><button class='cy' data-id='${k}' data-q='1' onclick='mkBuy(this.dataset.id,+this.dataset.q)'>Kup 1</button><button class='cy' data-id='${k}' data-q='5' onclick='mkBuy(this.dataset.id,+this.dataset.q)'>Kup 5</button><button data-id='${k}' ${have?'':'disabled'} onclick='sellPart(this.dataset.id,1)'>Sprzedaj 1</button></div><div class='row' style='gap:6px;margin-top:6px'><button class='cy' data-id='${k}' onclick='__mk38.order(this.dataset.id)'>📦 Zamów 50–100 (−10%)</button><button data-id='${k}' ${have?'':'disabled'} onclick='__mk38.sell(this.dataset.id)'>💱 Sprzedaj hurtowo (−20%)</button></div></div>`}).join('')}</div>`}
 /* zlecenia premium: czesc z magazynu = +50% wyplaty */
-const _nc23=newCust;newCust=function(at){const j=_nc23(at);if(Math.random()<.22){j.part=pick(['turbo','tires','suspension']);j.n=j.n+' · 🔩 część: '+PN[j.part]}return j};
+/* v58: część dobierana do nazwy zlecenia; dla zleceń bez pasującej części (elektryka, hamulce…) w ogóle jej nie dopisujemy */
+function partFor(j){const n=(j.n||'')+' '+(j.wish||'');
+ if(/elektr|diagnost|akumul|klim|audio|nag.o|pomiar|hamul|tarcz|klock|olej/i.test(n))return null;
+ if(/turbo/i.test(n))return 'turbo';
+ if(/opon|felg/i.test(n))return 'tires';
+ if(/zawiesz|geometri|gwint|stabiliz/i.test(n))return 'suspension';
+ if(/silnik|rozrz|wtrysk|uszczelk|pomp|sprz|skrzyni/i.test(n))return 'engineKit';
+ if(/lakier/i.test(n))return 'paintKit';
+ if(/blach|body|spoiler|lotk|skrzyd/i.test(n))return 'bodyPanels';
+ return null}
+const _nc23=newCust;newCust=function(at){const j=_nc23(at);if(!j.wish&&Math.random()<.22){const p=partFor(j);if(p){j.part=p;j.n=j.n+' · 🔩 część: '+PN[j.part]}}return j};
 /* ---------- 1. BARN FINDS ---------- */
 const BST=[{key:'engine',n:'Silnik',part:'engineKit',mins:20,pct:.03},{key:'body',n:'Blacharka',part:'bodyPanels',mins:30,pct:.04},{key:'paint',n:'Lakier',part:'paintKit',mins:15,pct:.02}];
 const CLS=[['Arvane Ravbol',15000],['Quorrel Terapax',35000],['Helvane Kaioro',90000],['Dovren Boltera R',120000],['Borlund Jorgal',140000]];
@@ -1507,10 +1533,10 @@ window.__EN_EXTRA={
   const ml=P.chip===undefined?0:P.chip+1;
   let Ae=A;if(A==='N'&&P.turbo!==undefined)Ae=P.turbo===2?'S':'T';
   const forced=Ae!=='N';
-  let stage=0,g=0,mapShort=0,look=0,kgD=0,rot=0,Gt=1,lsd=1,hdAdd=0,corS=0,bkS=0,df=0,cd=0,bL=1,lim=0,cc=.22,clm=1.3,fc=0;
+  let stage=0,g=0,gF=0,mapShort=0,look=0,kgD=0,rot=0,Gt=1,lsd=1,hdAdd=0,corS=0,bkS=0,df=0,cd=0,bL=1,lim=0,cc=.22,clm=1.3,fc=0;
   for(const s of SLOTS){const o=O(s.k);if(!o)continue;
    if(s.k==='spo'||s.k==='kit'||s.k==='neon'||s.k==='whl')look++;
-   if(o.g){let r=o.g[o.nat?A:Ae]||0;if(s.k==='inter'&&!forced)r=0;if(r){const full=ml>=(o.ml||0);g+=r*(full?1:.5);if(!full)mapShort+=r*.5}}
+   if(o.g){let r=o.g[o.nat?A:Ae]||0;if(s.k==='inter'&&!forced)r=0;if(r){const full=ml>=(o.ml||0);g+=r*(full?1:.5);gF+=r;if(!full)mapShort+=r*.5}}
    kgD+=o.kg||0;rot+=o.rot||0;if(o.G)Gt=o.G;if(o.lsd)lsd=D==='A'?1+(o.lsd-1)*.3:o.lsd;
    hdAdd+=(D==='A'&&o.hdA!==undefined?o.hdA:o.hd)||0;corS+=o.cor||0;bkS+=o.bk||0;df+=o.df||0;cd+=o.cd||0;bL+=o.bL||0;
    if(o.stg>stage)stage=o.stg;if(o.lim)lim+=o.lim;if(o.cl&&(s.k!=='inter'||forced))cc+=o.cl;if(o.clm)clm=o.clm;if(o.fc)fc=o.fc}
@@ -1536,7 +1562,7 @@ window.__EN_EXTRA={
   const risk=cl(rInt*.7+knock*.5+Math.min(1,over/.5)*.15,0,1),pFail=Math.max(0,risk-.12)*.45;
   const afr=+(11.6+(fuelLost>0?1.6*Math.min(1,fuelLost/(.15*b.hp)):0)).toFixed(1),boost=forced?+(.6+(ratio-1)*1.3).toFixed(2):0;
   return{b,A,Ae,D,hw,ml,tuneOK,hp:Math.round(P1),hpPot:Pot,fcap,fuelLost,ratio,nm,whp:Math.round(P1*(1-DL[D])),dl:DL[D],limit,rInt,hl,cc,over,fade,coolPct:hl<.005?100:cl(cc/hl,0,1)*100,
-   slip,kg,kgEq,Gt,qn,trFac,hd,look,et,t:t100,acc,brk,cor,bfade,knock,risk,pFail,stage,afr,boost,mapShort,mapLost:mapShort*b.hp,tuneGain:(hw!==NOHW&&!tuneOK&&ratio>1.08)?P1*(Ae==='N'?.02:.035):0}}
+   slip,kg,kgEq,Gt,qn,trFac,hd,look,et,t:t100,acc,brk,cor,bfade,knock,risk,pFail,stage,afr,boost,mapShort,mapLost:Math.max(0,Math.min(b.hp*(1+gF+tb),fcap)-P1),tuneGain:(hw!==NOHW&&!tuneOK)?Math.max(0,Math.min(b.hp*(1+g+(Ae==='N'?.02:.035)),fcap)-P1):0}}
  /* ---- ceny (zależne od klasy auta) i czasy ---- */
  const tier=c=>{const b=c&&CARS.find(x=>x.id===c.id);return b?cl(Math.sqrt(b.p/30000),.5,3.2):1};
  const instT=o=>{const tm=o.tm||Math.round(o.p/30);return Math.max(1,Math.round(tm*(1-S.up.tools*.1)*(S.cars.reduce((a,c)=>a+Object.keys(c.parts||{}).length,0)<3?.1:1)*tunMul(o)))*1000};
@@ -1546,6 +1572,8 @@ window.__EN_EXTRA={
  stats=function(c){const X=calc(c);return{hp:X.hp,hd:X.hd,look:X.look,t:X.t.toFixed(1),b:X.b,nm:X.nm,X}};
  trStats=function(c){const X=calc(c);return{acc:X.acc,brk:X.brk,cor:X.cor}};
  /* ---- ostrzeżenie przy zakupie: co się zmieni po montażu ---- */
+ /* v58: część, która tylko obniża moc i niczego nie poprawia (np. kompresor zamiast mocniejszego turbo), nie może być kupiona */
+ function harm(c,k,oi){try{const x0=calc(c),z0=calc(c,Object.assign({},c.parts,{[k]:oi})),lost=Math.round(x0.hp-z0.hp);return(lost>=1&&z0.et>=x0.et-.005)?lost:0}catch(e){return 0}}
  function warn(c,k,oi){const a=calc(c),z=calc(c,Object.assign({},c.parts,{[k]:oi})),w=[];
   if(z.fuelLost>a.fuelLost+2)w.push('⚠ Za małe wtryski – ECU przytnie moc o około|'+Math.round(z.fuelLost)+' KM');
   if(z.slip<a.slip-.01)w.push('⚠ Sprzęgło zacznie się ślizgać – utrata mocy:|'+Math.round(z.hp*(1-z.slip))+' KM');
@@ -1561,6 +1589,7 @@ window.__EN_EXTRA={
   if(c.busy){toast('⏳ Auto jest w trakcie montażu');return}
   if(c.parts[k]===oi){toast('Już zamontowane');return}
   if(!applies(c,k,oi)){toast('🚫 Ta część nie pasuje do tego auta');return}
+  {const hm=harm(c,k,oi);if(hm){toast('🚫 '+o.n+' obniżyłby moc o '+hm+' KM i niczego nie poprawi');return}}
   const inv=hasInv(k,oi),W=warnHTML(warn(c,k,oi));
   const msg=inv>=0?`Czy chcesz ponownie zamontować <b>${o.n}</b> ze swojego magazynu za <b>${fmt(REINST)}</b>?`:`Czy chcesz kupić i zamontować <b>${o.n}</b> za <b>${fmt(o.p)}</b>?`;
   ask(msg+W,()=>{
@@ -1580,7 +1609,7 @@ window.__EN_EXTRA={
  askRace=function(i){ask(`Wpisowe do wyścigu z <b>${OPP[i][0]}</b>: <b>${fmt(100*(i+1))}</b>. Wchodzisz?`+riskLine(S.cars[sel]),()=>race(i))};
  askTrack=function(i){ask(`Wpisowe na <b>${TRK[trk][0]}</b> (przeciwnik: ${TOPP[trk][i][0]}): <b>${fmt(150*(i+1))}</b>. Wchodzisz?`+riskLine(S.cars[sel]),()=>trackRace(i))};
  UPS.find(u=>u.k==='dyno').d='Wykres mocy i momentu na kołach + strojenie mapy ECU';
- window.__tun={calc,info,CD,RV,DL,applies,hwSig,NOHW,tier,instT,tuneCost,repair,slot,warn,et:c=>calc(c).et,riskLine};
+ window.__tun={harm,calc,info,CD,RV,DL,applies,hwSig,NOHW,tier,instT,tuneCost,repair,slot,warn,et:c=>calc(c).et,riskLine};
 })();
 </script>
 <script>
@@ -1648,9 +1677,9 @@ window.__EN_EXTRA={
   if(c.busy)h+=`<div class="card" style="border-color:var(--warn)"><div class="row"><b>🔧 Montaż: ${c.busy.n}</b><b class="tm o" data-end="${c.busy.end}"></b></div><div class="bar"><i data-s="${c.busy.start}" data-e="${c.busy.end}"></i></div><button class="cy" style="margin-top:8px" onclick="rushCar(${sel})">⚡ Przyspiesz · ${fmt(Math.ceil((c.busy.end-now())/125))}</button></div>`;
   if(!S.g34)h+=`<div class="card" style="border-color:var(--cy)"><div class="row"><b>🆕 Nowy system tuningu</b><span><button onclick="__tun.guide()">📖 Poradnik</button> <button onclick="S.g34=1;render()">✕</button></span></div><p class="m" style="margin:6px 0 0">Części mają teraz wymagania i wąskie gardła (paliwo, chłodzenie, sprzęgło, opony). Doradca mechanika podpowie, co ogranicza Twoje auto.</p></div>`;
   const dyBtn=`<button class="cy" ${S.up.dyno?'':'disabled'} onclick="dyno()">📈 Hamownia${S.up.dyno?'':' (kup w Warsztacie)'}</button>`;
-  const tnBtn=(S.up.dyno&&x.hw!==T.NOHW&&!x.tuneOK)?`<button class="pri" onclick="__tun.tune()">🎛 Strój mapę · ${fmt(T.tuneCost(c))}</button>`:'';
+  const tnBtn=(S.up.dyno&&x.hw!==T.NOHW&&!x.tuneOK&&tuneInfo(c,x).worth)?`<button class="pri" onclick="__tun.tune()">🎛 Strój mapę · ${fmt(T.tuneCost(c))}</button>`:'';
   h+=`<div class="card">${carSVG(c)}<div class="row"><h3 style="margin:0">${b.n}</h3><select onchange="sel=+this.value;render()" style="background:var(--card2);color:var(--tx);border:0;padding:8px;border-radius:8px;font:inherit">${S.cars.map((q,i)=>`<option value="${i}" ${i==sel?'selected':''}>${CARS.find(y=>y.id===q.id).n}</option>`).join('')}</select></div>
- <div class="row" style="margin-top:6px;justify-content:flex-start;gap:6px"><span class="tag">${DN[inf.d]}</span><span class="tag">${AL[inf.a]}</span><span class="tag t-Sport">${STG[x.stage]}</span><span class="m">${x.tuneOK?'🎛 mapa aktualna':(x.hw!==T.NOHW?'🎛 mapa nieaktualna':'')}</span></div>
+ <div class="row" style="margin-top:6px;justify-content:flex-start;gap:6px"><span class="tag">${DN[inf.d]}</span><span class="tag">${AL[x.Ae]||AL[inf.a]}</span><span class="tag t-Sport">${STG[x.stage]}</span><span class="m">${x.tuneOK?'🎛 mapa aktualna':(x.hw!==T.NOHW&&tuneInfo(c,x).worth?'🎛 mapa nieaktualna':'')}</span></div>
  <div class="tg">${[['Moc silnika',x.hp+' KM',x.hp/5],['Moc na kołach',x.whp+' KM',x.whp/5],['Moment',x.nm+' Nm',x.nm/9],['Prowadzenie',x.hd+'/100',x.hd],['0–100',st.t+' s',100-st.t*6],['Trakcja',Math.round(x.qn*100)+'%',x.qn*100,x.qn<.8?'bad':x.qn<.95?'warn':''],['Hamowanie',Math.round(x.brk)+'/100',x.brk,x.bfade>=3?'warn':''],['Chłodzenie',Math.round(x.coolPct)+'%',x.coolPct,x.coolPct<60?'bad':x.coolPct<85?'warn':''],['Niezawodność',Math.round((1-x.risk)*100)+'%',(1-x.risk)*100,x.risk>.3?'bad':x.risk>.12?'warn':''],['Masa',Math.round(x.kg)+' kg',100-(x.kg-700)/22],['Wygląd',x.look+'/4',x.look*25]].map(s=>bar(s[0],s[1],s[2],s[3])).join('')}</div>
  <div class="dst"><span><span class="m">KM na tonę</span> <b>${Math.round(x.hp/x.kg*1000)}</b></span><span><span class="m">1/4 mili</span> <b>${x.et.toFixed(1)} s</b></span><span><span class="m">Strata napędu</span> <b>${Math.round(x.dl*100)}%</b></span></div>
  <div class="row" style="margin-top:12px;justify-content:flex-start;gap:8px">${dyBtn}${tnBtn}<button onclick="__tun.guide()">📖 Poradnik</button></div></div>`;
@@ -1662,7 +1691,7 @@ window.__EN_EXTRA={
    for(const k of cat[1]){const s=SLOTS.find(z=>z.k===k);if(!s)continue;
     s.o.forEach((o,i)=>{const on=c.parts[k]===i,ok=T.applies(c,k,i),inv=hasInv(k,i)>=0;
      h+=`<div class="card pc${on?' on':''}"${i===0?` data-slot="${k}"`:''}><div class="row"><b>${o.n}</b><span class="tag t-${o.t}">${o.t}</span></div><p class="m" style="margin:2px 0">${s.n}</p><div class="efs">${fx(o,x)}</div>${on||!ok?'':recRow(c,o,x)}${on||!ok?'':pred(c,x,k,i,lap0)}`
-      +(ok?`<button class="${on?'':'pri'}" style="width:100%;margin-top:6px" onclick="install('${k}',${i})">${on?'✔ Zamontowane':inv?'♻ Zamontuj ponownie · '+fmt(REINST):'Kup · '+fmt(o.p)}</button>`:`<button style="width:100%;margin-top:6px" disabled>🚫 Nie dotyczy tego auta</button>`)+`</div>`});}
+      +(ok&&!on&&T.harm(c,k,i)?`<button style="width:100%;margin-top:6px" disabled>🚫 Obniża osiągi</button>`:ok?`<button class="${on?'':'pri'}" style="width:100%;margin-top:6px" onclick="install('${k}',${i})">${on?'✔ Zamontowane':inv?'♻ Zamontuj ponownie · '+fmt(REINST):'Kup · '+fmt(o.p)}</button>`:`<button style="width:100%;margin-top:6px" disabled>🚫 Nie dotyczy tego auta</button>`)+`</div>`});}
    h+='</div>'}
   return h};
  /* ---- Hamownia: wykres mocy i momentu na kołach + dane pomiarowe ---- */
@@ -1677,22 +1706,32 @@ window.__EN_EXTRA={
   let grid='';for(let r=2000;r<a.rv;r+=2000){const u=(r-1000)/(a.rv-1000);grid+=`<line x1="${X0+u*W}" y1="20" x2="${X0+u*W}" y2="${Y0}" stroke="#ffffff14"/><text x="${X0+u*W}" y="203" fill="#8b93aa" font-size="9" text-anchor="middle">${r}</text>`}
   for(let q=0;q<=3;q++){const v=mx/1.1*q/3;grid+=`<line x1="${X0}" y1="${py(v)}" x2="${X0+W}" y2="${py(v)}" stroke="#ffffff14"/><text x="22" y="${py(v)+3}" fill="#8b93aa" font-size="9" text-anchor="end">${Math.round(v)}</text>`}
   const knock=x.knock<.05?'brak':x.knock<.15?'lekkie':'silne',afrC=x.fuelLost>0?'r':'g';
-  const tn=(S.up.dyno&&x.hw!==T.NOHW&&!x.tuneOK)?`<button class="pri" onclick="__tun.tune()">🎛 Strój mapę · ${fmt(T.tuneCost(c))}</button>`:'';
+  const tn=(S.up.dyno&&x.hw!==T.NOHW&&!x.tuneOK&&tuneInfo(c,x).worth)?`<button class="pri" onclick="__tun.tune()">🎛 Strój mapę · ${fmt(T.tuneCost(c))}</button>`:'';
   modal(`<h3>Hamownia</h3>${note?`<p class="g" style="margin:0 0 6px">${note}</p>`:''}<svg viewBox="0 0 400 210" style="width:100%;background:#0006;border-radius:10px">${grid}<polyline id="l3" fill="none" stroke="#8b93aa" stroke-width="1.5" stroke-dasharray="4 3"/><polyline id="l0" fill="none" stroke="#8b93aa" stroke-width="2.5"/><polyline id="l2" fill="none" stroke="#00e5ff" stroke-width="2.5"/><polyline id="l1" fill="none" stroke="#ff2d55" stroke-width="3"/></svg>
  <div class="dyl"><span><i style="background:#8b93aa"></i>Seryjne</span><span><i style="background:#ff2d55"></i>Moc (koła)</span><span><i style="background:#00e5ff"></i>Moment (koła)</span></div>
- <div class="dyg"><div><span class="m">Moc na kołach</span><b class="g">${x.whp} KM</b></div><div><span class="m">Moc silnika</span><b>${x.hp} KM</b></div><div><span class="m">Moment na kołach</span><b>${Math.round(x.nm*(1-x.dl))} Nm</b></div><div><span class="m">Strata napędu</span><b>${Math.round(x.dl*100)}%</b></div><div><span class="m">Szczyt mocy</span><b>${a.pkH} obr/min</b></div><div><span class="m">Szczyt momentu</span><b>${a.pkT} obr/min</b></div><div><span class="m">Mieszanka AFR</span><b class="${afrC}">${x.afr}${x.fuelLost>0?' ⚠':''}</b></div><div><span class="m">Spalanie stukowe</span><b>${knock}</b></div>${x.A==='N'&&x.Ae==='N'?'':`<div><span class="m">Ciśnienie doładowania</span><b>${x.boost} bar</b></div>`}<div><span class="m">Strojenie</span><b>${x.hw===T.NOHW?'seryjne':x.tuneOK?'aktualne ✓':'nieaktualne'}</b></div></div>
+ <div class="dyg"><div><span class="m">Moc na kołach</span><b class="g">${x.whp} KM</b></div><div><span class="m">Moc silnika</span><b>${x.hp} KM</b></div><div><span class="m">Moment na kołach</span><b>${Math.round(x.nm*(1-x.dl))} Nm</b></div><div><span class="m">Strata napędu</span><b>${Math.round(x.dl*100)}%</b></div><div><span class="m">Szczyt mocy</span><b>${a.pkH} obr/min</b></div><div><span class="m">Szczyt momentu</span><b>${a.pkT} obr/min</b></div><div><span class="m">Mieszanka AFR</span><b class="${afrC}">${x.afr}${x.fuelLost>0?' ⚠':''}</b></div><div><span class="m">Spalanie stukowe</span><b>${knock}</b></div>${x.A==='N'&&x.Ae==='N'?'':`<div><span class="m">Ciśnienie doładowania</span><b>${x.boost} bar</b></div>`}<div><span class="m">Strojenie</span><b>${x.hw===T.NOHW?'seryjne':x.tuneOK?'aktualne ✓':(tuneInfo(c,x).worth?'nieaktualne':'bez zysku')}</b></div></div>
  <p class="m" style="margin:8px 0">Seryjnie: <b>${x0.whp} KM</b> na kołach → Teraz: <b class="g">${x.whp} KM</b> (<span class="${x.whp>=x0.whp?'g':'r'}">${x.whp>=x0.whp?'+':'−'}${Math.abs(x.whp-x0.whp)}</span>)<br>Moment silnika: <b>${x.nm} Nm</b> · 0–100: <b>${x.t.toFixed(1)} s</b></p>
  <div class="row" style="justify-content:flex-end;gap:8px">${tn}<button class="pri" onclick="closeModal()">Zamknij</button></div>`);
   const L={l3:s0.tq,l0:s0.hp,l2:a.tq,l1:a.hp};let t=rmo()?1:0;
   const f=()=>{if(!$('#l1'))return;t=Math.min(1,t+.0075*dtf('d')*60);const k=Math.max(1,Math.floor(t*N));Object.keys(L).forEach(id=>$('#'+id).setAttribute('points',pts(L[id],k)));if(t<1){beep(150+t*500,.03,'sawtooth');requestAnimationFrame(f)}};f()};
  /* ---- strojenie mapy na hamowni ---- */
+ /* v58: strojenie ma sens tylko wtedy, gdy daje realny zysk (moc albo niższe ryzyko awarii); powód odmowy podajemy wprost */
+ function tuneInfo(c,x){const r={worth:false,dKM:0,dRisk:0,why:''};if(!x||x.hw===T.NOHW||x.tuneOK)return r;
+  const a=calc({id:c.id,parts:c.parts,tune:{sig:x.hw}});r.dKM=a.hp-x.hp;r.dRisk=x.pFail-a.pFail;r.p0=x.pFail;r.p1=a.pFail;r.worth=x.tuneGain>=.5||r.dRisk>=.02;
+  if(!r.worth)r.why=x.fuelLost>=.5?'paliwo ogranicza moc o około '+Math.round(x.fuelLost)+' KM – najpierw dołóż mocniejsze wtryski i pompę':x.mapShort>0?'brakuje wyższego stage mapy ECU':'zamontowane części nie zyskują na strojeniu';
+  return r}
  function tune(){const c=S.cars[sel],x=calc(c);
   if(!S.up.dyno){toast('🔒 Kup hamownię w Warsztacie');return}
   if(x.hw===T.NOHW){toast('Auto jest seryjne – nie ma czego stroić');return}
   if(x.tuneOK){toast('Mapa jest już aktualna');return}
-  const cost=T.tuneCost(c),after=calc({id:c.id,parts:c.parts,tune:{sig:x.hw}});
-  ask(`Czy chcesz zapłacić <b>${fmt(cost)}</b> za strojenie mapy na hamowni?<br><span class="m">Zysk: około <b>+${after.hp-x.hp} KM</b>, mniejsze ryzyko spalania stukowego.</span>`,()=>{
+  if(c.busy){toast('⏳ Poczekaj, aż skończy się montaż – strojenie dotyczy gotowego sprzętu');return}
+  const ti=tuneInfo(c,x);
+  if(!ti.worth){toast('🚫 Strojenie nic by nie dało: '+ti.why);return}
+  const cost=T.tuneCost(c),gt=ti.dKM>=1?'Zysk: około <b>+'+ti.dKM+' KM</b>':'Moc bez zmian',rk=ti.dRisk>=.02?(ti.dKM>=1?', ':', ale ')+'ryzyko awarii spadnie z '+Math.round(ti.p0*100)+'% do '+Math.round(ti.p1*100)+'%':', mniejsze ryzyko spalania stukowego';
+  ask(`Czy chcesz zapłacić <b>${fmt(cost)}</b> za strojenie mapy na hamowni?<br><span class="m">${gt}${rk}.</span>`,()=>{
    if(S.cash<cost){toast('❌ Za mało gotówki');return}
+   if(c.busy){toast('⏳ Poczekaj, aż skończy się montaż');return}
+   const x2=calc(c);if(x2.hw!==x.hw){toast('⚠ Sprzęt się zmienił – spróbuj ponownie');return}
    S.cash-=cost;c.spent+=cost;c.tune={sig:x.hw};gain(0,Math.round(cost/100));beep(900,.2,'sine');render();dyno('✅ Strojenie zakończone – mapa dopasowana do sprzętu.')})}
  /* ---- poradnik ---- */
  function guide(){S.g34=1;
@@ -1764,7 +1803,7 @@ function tunMul(o){try{const t=S&&S.tuner;if(!t)return 1;let m=T36.TM[t.stars]||
  const auMs=t=>Math.round(T36.AUMS[t.stars]*(t.spec===0?.8:1))*1000;
  const auMu=t=>T36.AUMU[t.stars]*(t.spec===0?1.1:1);
  /* ---------- kandydaci na tunera ---------- */
- function genTc(){const rp=(S&&S.rep)||0,out=[],nm=NM.slice().sort(()=>Math.random()-.5);
+ function genTc(){const rp=(S&&S.rep)||0,out=[],nm=window.__pickNames?__pickNames(8,'tcand'):NM.slice().sort(()=>Math.random()-.5);
   for(let i=0;i<3+(rp>40?1:0);i++){const r=Math.random()+Math.min(.3,rp/300),s=r<.3?1:r<.55?2:r<.78?3:r<.93?4:5;
    out.push({id:'t'+i+Math.random().toString(36).slice(2,8),name:nm[i%nm.length],stars:s,wage:T36.WG[s],fee:T36.WG[s]*5,spec:Math.floor(Math.random()*4)})}
   return out}
@@ -3540,7 +3579,7 @@ window.mapPlaces=function(){const b=(on,t,c)=>'<button'+(c?' class="'+c+'"':'')+
  modal('<h3>🗺 Miejsca na mapie</h3><p class="m">Tor, hurtownia, giełda i złomowisko leżą poza warsztatem – na północ od niego.</p><div style="display:grid;gap:8px">'
   +b("mapVisit('home')",'🏭 Warsztat','cy')+b("mapVisit('race')",'🏎️ Tor wyścigowy')+b("mapVisit('mkt')",'📈 Hurtownia i Giełda')+b("mapVisit('parts')",'📦 Hurtownia części')
   +b("mapVisit('barn')",'🏚️ Złomowisko')+b("mapVisit('garage')",'🏁 Garaż')+b('mapFit()','🔭 Cała mapa')+'<button onclick="closeModal()">Zamknij</button></div>')};
-window.mapMenu=function(){modal(`<h3>☰ Menu</h3><div style="display:grid;gap:8px"><button class="cy" onclick="closeModal();__log.all()">📰 Co nowego</button><button onclick="closeModal();help()">❓ Jak grać</button><button onclick="closeModal();mapPlaces()">🗺 Miejsca na mapie</button><button onclick="toggleMute(this)">🔊 Dźwięk: ${mute||cgMute?'wył.':'wł.'}</button><button onclick="closeModal();setVM('classic')">📑 Widok: klasyczny (zakładki)</button><button onclick="closeModal();toMenu()">🏠 Menu główne</button><button onclick="closeModal()">Zamknij</button></div>`)};
+window.mapMenu=function(){modal(`<h3>☰ Menu</h3><div style="display:grid;gap:8px"><button class="cy" onclick="closeModal();__log.all()">📰 Co nowego</button><button onclick="closeModal();help()">❓ Jak grać</button><button onclick="closeModal();mapPlaces()">🗺 Miejsca na mapie</button><button onclick="toggleMute(this)">🔊 Dźwięk: ${mute||cgMute?'wył.':'wł.'}</button><button onclick="closeModal();setVM('classic')">🗺️ Widok: mapa 2D (zmień na klasyczny)</button><button onclick="closeModal();toMenu()">🏠 Menu główne</button><button onclick="closeModal()">Zamknij</button></div>`)};
 const _hp39=window.help;window.help=function(){if(window.__VM==='classic')return _hp39();modal(`<h3>Jak grać</h3><ol class="m"><li>Cała gra dzieje się na mapie Twojego warsztatu. Przeciągnij ją, aby się przesuwać, a kółkiem myszy lub dwoma palcami przybliżaj i oddalaj.</li><li>Klienci czekają na parkingu i odjeżdżają, jeśli czekają zbyt długo. Kliknij parking, aby zobaczyć kolejkę.</li><li>Kliknij wolne stanowisko i wybierz klienta z kolejki („Napraw sam”) albo zatrudnij pracownika. Przy własnej naprawie zatrzymaj suwak w zielonej strefie.</li><li>Pracownicy mają <b>1–5 ★</b>: im więcej gwiazdek, tym szybciej i lepiej naprawiają, ale tym wyższa pensja dzienna.</li><li>Naprawy i montaż części trwają realnie, także gdy zamkniesz kartę. Możesz je przyspieszyć za gotówkę ⚡.</li><li>Dzień w grze to <b>dzień kalendarzowy</b>: zmienia się o północy czasu lokalnego i liczy się naprawdę – także gdy gra jest zamknięta (licznik 📅 u góry). Codzienne logowanie liczy się samo: wchodź do gry każdego dnia, a seria rośnie – nagrodę odbierzesz pod znaczkiem 🎁 u góry. Pensje i koszty warsztatu (czynsz i koszty stałe) naliczają się co 15 minut – także w tle, ale za najwyżej 2 godziny nieobecności.</li><li>Tuner (pracownik od strojenia) – zatrudnisz go w panelach Pracownicy (biuro), Tuning i Zlecenia: sam stroi klientów VIP na hamowni, skraca montaż i serwis oraz zmniejsza ryzyko usterek. Podczas wyścigu może zepsuć się losowa część – bez serwisu auto nie wystartuje w następnym wyścigu.</li><li>Praca w tle: gdy zamkniesz kartę albo przełączysz się na inną, warsztat pracuje dalej do 2 godzin (pracownicy i autopilot) – po powrocie zobaczysz zarobek.</li><li>Dziennik zdarzeń (przycisk 📜 w rogu mapy): zbiera wykonane zlecenia, powroty klientów, koszty i inne zdarzenia, żeby nie zalewały ekranu.</li><li>Giełda: zamówienia hurtowe 50–100 sztuk są o 10% tańsze od ceny rynkowej, a sprzedaż hurtowa idzie po cenie niższej o 20%.</li><li>Kliknij budynek, aby otworzyć jego panel: biuro (Pracownicy), strefę tuningu, halę warsztatu (Warsztat), parking klientów (Zlecenia), Garaż albo Agencję reklamową. Napisy mają tylko miejsca poza warsztatem (Złomowisko, Giełda, Tor) i pola zakupów, a budynki podświetlają się po najechaniu kursorem.</li><li>Tor wyścigowy, hurtownia części, giełda i złomowisko leżą poza warsztatem, na północ od niego, a Agencja reklamowa po drugiej stronie ulicy, na południe. Przeciągnij mapę albo użyj przycisku 🗺, który zabiera Cię na wybraną działkę. Przycisk ⌂ zawsze wraca do warsztatu.</li><li>Pola z kłódką lub plusem to rozbudowa warsztatu – kliknij, aby kupić. Kolejne stanowiska odblokowują się wraz z poziomem, więc nie kupisz wszystkich 8 naraz.</li></ol><button class="pri" onclick="closeModal()">Jasne!</button>`)};
 /* ---------- bez powiększania strony przy szybkim klikaniu i szczypaniu (minigry, okna, panele) ---------- */
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
@@ -3586,7 +3625,7 @@ const _vs42=vShop;
 vShop=function(){
  const h=_vs42();
  if(!isClassic())return h;
- const b='<button onclick="setVM(\'map\')">🗺️ Widok: mapa 2D</button> ';
+ const b='<button onclick="setVM(\'map\')">📑 Widok: klasyczny (zmień na mapę 2D)</button> ';
  return h.indexOf('<button onclick="toMenu()">')>=0?h.replace('<button onclick="toMenu()">',b+'<button onclick="toMenu()">'):h+'<p style="text-align:center">'+b+'</p>';
 };
 vmApply();
@@ -4671,7 +4710,7 @@ function step(silent){const g=S&&S.mg;if(!g)return false;const d=Q();if(!d)retur
 
 /* ---------- widoki ---------- */
 function chips(x,st){let h='';const c=amt(x.c,x.mn||0,stc(st));
- if(c>0)h+='<span class="au50c r">płacisz <b>'+mon(c)+'</b></span>';else if(c<0)h+='<span class="au50c g">dostajesz <b>'+mon(-c)+'</b></span>';
+ if(c>0)h+='<span class="au50c r">płacisz <b>'+mon(c)+'</b></span>';else if(c<0)h+='<span class="au50c g">dostajesz <b>'+mon(-c)+'</b></span>';else h+='<span class="au50c">bez dopłaty</span>';
  if(x.ms)h+='<span class="au50c '+(x.ms<0?'g':'r')+'">czas budowy <b>'+tmm(x.ms)+'</b></span>';
  if(x.q)h+='<span class="au50c '+(x.q>0?'g':'r')+'">jakość <b>'+sg(x.q)+'</b></span>';
  if(x.p==='low')h+='<span class="au50c g">najsłabszy parametr <b>+1</b></span>';
@@ -4705,7 +4744,7 @@ function refresh(){try{const el=document.getElementById('au50'),bg=document.getE
 
 /* karta w Sklepie (pod kartą projektu) */
 function cardX(){const d=Q(),n=pend();
- return '<div class="row au50r"><span class="m">Jakość: '+starH(d)+'</span><button class="cy" onclick="__au.open()">🏎️ Decyzje i jakość'+(n?' ⚠ '+n:'')+'</button></div>'}
+ return '<div class="row au50r"><span class="m">Jakość: '+starH(d)+'</span><button class="cy" onclick="__au.open()">🏎️ Decyzje i jakość'+(n?' ⚠ '+n+' do rozstrzygnięcia':'')+'</button></div>'}
 try{const o=mgCard;mgCard=function(){let h=o.apply(this,arguments);try{if(typeof h==='string'&&S&&S.mg){const i=h.lastIndexOf('</div>');if(i>0)h=h.slice(0,i)+cardX()+h.slice(i)}}catch(e){}return h}}catch(e){}
 
 /* tik */
@@ -4715,7 +4754,7 @@ try{const o=tick;tick=function(s){const r=o.apply(this,arguments);try{if(S&&S.mg
 try{const o=window.mapMenu;if(typeof o==='function')window.mapMenu=function(){const r=o.apply(this,arguments);
  try{const bx=document.getElementById('modal');if(bx&&!bx.querySelector('[data-au50m]')){
   const a=bx.querySelector('[data-br49m]')||bx.querySelector('[data-lg48m]')||bx.querySelector('[data-mu47m]')||Array.from(bx.querySelectorAll('button')).find(x=>/Co nowego/.test(x.textContent));
-  if(a)a.insertAdjacentHTML('afterend','<button data-au50m="1" onclick="closeModal();__au.open()">🏎️ Aurora – projekt'+(pend()?' ⚠':'')+'</button>')}}catch(e){}return r}}catch(e){}
+  if(a)a.insertAdjacentHTML('afterend','<button data-au50m="1" onclick="closeModal();__au.open()">🏎️ Aurora – projekt'+(pend()?' ⚠ '+pend()+' do rozstrzygnięcia':'')+'</button>')}}catch(e){}return r}}catch(e){}
 
 /* sprzedaż Aurory: jakość daje stały bonus do dochodów */
 try{const o=gain;gain=function(c,x,r){try{const m=mqv();if(c>0&&m>0)c=Math.round(c*(1+m))}catch(e){}return o.call(this,c,x,r)}}catch(e){}
@@ -4765,6 +4804,9 @@ const SEL='#mstat g[data-pw],#mdyn .wa-stand g[data-pw],#mdyn .wa-roam g[data-pw
 let live=0;const last=new WeakMap();
 const people=()=>Array.from(document.querySelectorAll(SEL));
 const onScr=r=>r.width>0&&r.height>0&&r.right>8&&r.bottom>60&&r.left<innerWidth-8&&r.top<innerHeight-60;
+/* v58: dymek pojawia się tylko tam, gdzie nad osobą i w jej miejscu widać mapę (nie panel, okno, pasek u góry ani przyciski zoomu) */
+const inMap=(x,y)=>{try{const e=document.elementFromPoint(x,y);return !!e&&!!e.closest('#map')&&!e.closest('#mctl,#panel,header,#jrn')}catch(_){return false}};
+const clearAt=r=>{const cx=r.left+r.width/2;return inMap(cx,r.top+r.height/2)&&inMap(cx,r.top-31)&&inMap(cx-18,r.top-31)&&inMap(cx+18,r.top-31)};
 function busyUI(){const gm=document.getElementById('game'),mb=document.getElementById('modalbg');
  return !gm||gm.style.display!=='block'||window.__VM==='classic'||(mb&&mb.style.display==='flex')||document.hidden}
 function emote(g,txt){const r=g.getBoundingClientRect();if(!txt){const k=g.getAttribute('data-pw'),pool=(KIND[k]&&Math.random()<.65)?KIND[k]:GEN;txt=pool[Math.floor(Math.random()*pool.length)]}
@@ -4773,7 +4815,7 @@ function emote(g,txt){const r=g.getBoundingClientRect();if(!txt){const k=g.getAt
  document.body.appendChild(e);live++;last.set(g,Date.now());
  setTimeout(()=>{try{e.remove()}catch(x){}live=Math.max(0,live-1)},LIFE);return e}
 function step(){if(!S||!enabled()||live>=LIM||busyUI())return null;
- const n=Date.now(),ps=people().filter(g=>{const r=g.getBoundingClientRect();return onScr(r)&&n-(last.get(g)||0)>GAP});
+ const n=Date.now(),ps=people().filter(g=>{const r=g.getBoundingClientRect();return onScr(r)&&n-(last.get(g)||0)>GAP&&clearAt(r)});
  if(!ps.length)return null;return emote(ps[Math.floor(Math.random()*ps.length)])}
 
 /* ---------- podpowiedź przy ograniczeniu ruchu w systemie ---------- */
@@ -4938,7 +4980,7 @@ function show(r,anim){const c=V(),m=r.m;
   setTimeout(()=>{try{const e=document.querySelector('#cp51res .cp51f');if(e){e.classList.add('on');beep(m?900:200,.25,'triangle')}}catch(x){}},650*4)}}
 
 /* ---------- przyciski, wpisy w grze ---------- */
-const warn=()=>(S&&S.mg&&S.mg.done&&gated())?' ⚠':'';
+const warn=()=>(S&&S.mg&&S.mg.done&&gated())?' ⚠ czeka na start':'';
 function rowX(){const g=S.mg,c=V();const st=!g.done?'po ostatnim etapie':(c.m?ICO[c.m]+' '+LAB[c.m]:'czeka na start');
  return '<div class="row cp51r"><span class="m">Aurora Cup: <b>'+st+'</b></span><button class="cy" onclick="__cup.open()">🏁 Aurora Cup'+warn()+'</button></div>'}
 try{const o=mgCard;mgCard=function(){let h=o.apply(this,arguments);try{if(typeof h==='string'&&S&&S.mg){const i=h.lastIndexOf('</div>');if(i>0)h=h.slice(0,i)+rowX()+h.slice(i)}}catch(e){}return h}}catch(e){}
@@ -5429,7 +5471,7 @@ function bestCar(){try{const cs=S.cars;if(!Array.isArray(cs)||!cs.length)return 
  cs.forEach(c=>{let v=0;try{v=value(c)}catch(e){v=+c.spent||0}if(v>bv){bv=v;b=c}});return b?JSON.parse(JSON.stringify(b)):null}catch(e){return null}}
 function perks(best){const n=gnv(),did=[];if(!S||n<2)return did;
  try{S.staff=Array.isArray(S.staff)?S.staff:[];
-  if(!S.staff.some(w=>w&&w.pk54)){S.staff.push({id:'pk'+Math.random().toString(36).slice(2),name:NM[Math.floor(Math.random()*NM.length)],stars:3,wage:WG[3],bay:0,spec:Math.floor(Math.random()*4),pk54:1});S.up.mech=S.staff.length;did.push(2)}}catch(e){}
+  if(!S.staff.some(w=>w&&w.pk54)){S.staff.push({id:'pk'+Math.random().toString(36).slice(2),name:window.__pickNames?__pickNames(1)[0]:NM[Math.floor(Math.random()*NM.length)],stars:3,wage:WG[3],bay:0,spec:Math.floor(Math.random()*4),pk54:1});S.up.mech=S.staff.length;did.push(2)}}catch(e){}
  try{if(n>=3&&best&&Array.isArray(S.cars)){if(best.id==='mikro')S.cars[0]=best;else if(!S.cars.some(c=>c&&c.id===best.id&&c.spent===best.spent))S.cars.push(best);did.push(3)}}catch(e){}
  try{if(n>=4){S.up.bays=Math.max(S.up.bays||1,2);S.xp=Math.max(S.xp||0,120);while(S.bays.length<S.up.bays)S.bays.push(null);did.push(4)}}catch(e){}
  return did}
@@ -5572,6 +5614,152 @@ window.__EN_EXTRA=Object.assign(window.__EN_EXTRA||{},{"⚙️ Ustawienia": "⚙
   return i<0?h+setCard():h.slice(0,i)+setCard()+h.slice(i)}}catch(e){}
  window.__vol57={get:()=>VOLP,lin:volLin,set:setVol,row:volRow,card:setCard,master:()=>(typeof AC!=='undefined'&&AC)?AC.__mv||null:null};
 })();
+
+</script>
+<script>
+/* ===== v58: poprawki błędów (kolejka klientów, czas świata, tuning, koszty, interfejs) ===== */
+(function(){
+ const NOW=()=>Date.now();
+ /* ---------- 1. kolejka klientów: stare zapisy (ciasteczko bez kolejki) dostają kilku klientów na start ---------- */
+ const _mg58=migrate;
+ migrate=function(){_mg58();
+  if(!S.qv){S.qv=1;if(Array.isArray(S.jobs)&&!S.jobs.length&&S.bays&&S.bays.length){const n=NOW();for(let i=0;i<Math.min(2,S.bays.length+1);i++){const j=newCust(n);j.exp=n+rnd(240,420)*1000;S.jobs.push(j)}S.nc=Math.max(S.nc||0,n+rnd(15,40)*1000)}}
+  S.repPk=Math.max(S.repPk||0,S.rep||0)};
+
+ /* ---------- 2. świat czeka na gracza: gdy jest w oknie, minigrze lub w panelu zarządzania, cierpliwość klientów nie biegnie;
+              nieobecność (reload, uśpiony komputer, ukryta karta) nie obniża reputacji ---------- */
+ const MGMT_OK={jobs:1,bay:1};
+ function playerBusy(){
+  try{
+   const m=document.getElementById('modalbg');
+   if(m&&m.style.display==='flex')return true;
+   if(typeof G!=='undefined'&&G)return true;
+   if(typeof QT!=='undefined'&&QT)return true;
+   if(document.getElementById('arr'))return true;
+   if(typeof view!=='undefined'&&view&&!MGMT_OK[view])return true;
+  }catch(e){}
+  return false}
+ let last=NOW();
+ const _tk58=tick;
+ tick=function(s){
+  const n=NOW(),dt=Math.max(0,n-last);last=n;
+  try{
+   if(S&&Array.isArray(S.jobs)&&S.bays){
+    S.repPk=Math.max(S.repPk||0,S.rep||0);
+    const frozen=playerBusy()||(document.hidden&&!S.bgOn);
+    if(frozen){
+     if(dt>0){
+      const mv={};
+      S.jobs.forEach(j=>{if(j&&j.exp){const o=j.exp;j.exp=o+dt;mv[o]=j.exp}});
+      if(Array.isArray(S.vq))S.vq.forEach(j=>{if(j&&j.exp)j.exp+=dt});
+      for(const o in mv){document.querySelectorAll('[data-end="'+o+'"]').forEach(e=>{e.dataset.end=mv[o]});document.querySelectorAll('[data-exp="'+o+'"]').forEach(e=>{e.dataset.exp=mv[o]})}
+     }
+    }else if(!S.bgOn&&S.t&&n-S.t>20000){
+     /* powrót po dłuższej nieobecności bez pracy w tle: klienci, którzy w międzyczasie odeszli, nie obniżają reputacji */
+     S.jobs=S.jobs.filter(j=>!j||!j.exp||j.exp>n);
+     if(S.nc<n)S.nc=n+rnd(8,25)*1000;
+    }
+   }
+  }catch(e){try{console.error(e)}catch(_){}}
+  return _tk58.apply(this,arguments)};
+ window.__playerBusy=playerBusy;
+})();
+
+/* ===== v58b: unikalne imiona, dobór zleceń przez pracowników, Esc/Enter, układ mapy, migotanie widoku klasycznego ===== */
+(function(){
+ /* --- unikalne imiona (pracownicy, kandydaci, tuner) --- */
+ const POOL=['Marek','Kasia','Tomek','Ola','Piotr','Ania','Kuba','Zosia','Bartek','Ewa','Darek','Magda','Adam','Iga','Paweł','Natalia','Rafał','Hania','Michał','Agata','Szymon','Julia','Filip','Dorota','Łukasz','Weronika','Jacek','Monika','Wojtek','Klaudia','Staszek','Marta','Olek','Patrycja','Dawid','Karolina','Janek','Alicja','Mateusz','Ewelina'];
+ const used=skip=>{const u=new Set();try{
+   (S.staff||[]).forEach(w=>{if(w&&w.name)u.add(w.name)});if(S.tuner&&S.tuner.name)u.add(S.tuner.name);
+   if(skip!=='cand')(S.cand||[]).forEach(w=>{if(w&&w.name)u.add(w.name)});
+   if(skip!=='tcand')(S.tcand||[]).forEach(w=>{if(w&&w.name)u.add(w.name)})}catch(e){}return u};
+ window.__pickNames=function(n,skip){
+  const u=used(skip),pool=POOL.filter(x=>!u.has(x));
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=pool[i];pool[i]=pool[j];pool[j]=t}
+  const out=pool.slice(0,n);
+  for(let k=0;out.length<n&&k<5000;k++){const nm=POOL[k%POOL.length]+' '+String.fromCharCode(65+Math.floor(k/POOL.length)%26)+'.';if(!u.has(nm)&&out.indexOf(nm)<0)out.push(nm)}
+  while(out.length<n)out.push(POOL[Math.floor(Math.random()*POOL.length)]);
+  return out};
+ const _gc58=genCand;
+ genCand=function(){const l=_gc58.apply(this,arguments);try{const nm=__pickNames(l.length,'cand');l.forEach((c,i)=>{c.name=nm[i]})}catch(e){}return l};
+ /* zapisy z powtórzonymi imionami: drugi „Ania" dostaje nowe imię, kandydaci nie powtarzają zatrudnionych */
+ function dedupe(){
+  const seen=new Set();
+  (S.staff||[]).forEach(w=>{if(!w)return;if(seen.has(w.name))w.name=__pickNames(1)[0];seen.add(w.name)});
+  if(S.tuner&&S.tuner.name){if(seen.has(S.tuner.name))S.tuner.name=__pickNames(1)[0];seen.add(S.tuner.name)}
+  [S.cand,S.tcand].forEach(l=>{(l||[]).forEach(c=>{if(c&&seen.has(c.name))c.name=__pickNames(1)[0]})})}
+ const _mg58b=migrate;
+ migrate=function(){const r=_mg58b.apply(this,arguments);try{dedupe()}catch(e){}return r};
+
+ /* --- pracownicy biorą z kolejki zlecenia pasujące do specjalizacji; zleceń specjalnych klienta (tuning/lakier/hamownia) nie przejmują --- */
+ window.__jobIdxFor=function(w){
+  const J=S.jobs;let best=-1,br=9;
+  for(let i=0;i<J.length;i++){const j=J[i];if(!j)continue;
+   let so=-1;try{so=specOf(j)}catch(e){}
+   const mine=w.spec!=null&&so===w.spec;
+   const r=mine?0:(j.wish?9:(so<0?1:2));
+   if(r<br){br=r;best=i;if(r===0)break}}
+  return br===9?-1:best};
+
+ /* --- Esc / Enter w oknach --- */
+ document.addEventListener('keydown',e=>{
+  try{
+   if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+   if(e.key!=='Escape'&&e.key!=='Enter')return;
+   const g=document.getElementById('game'),mb=document.getElementById('modalbg'),md=document.getElementById('modal');
+   if(!g||g.style.display!=='block'||!mb||mb.style.display!=='flex'||!md)return;
+   if((typeof G!=='undefined'&&G)||(typeof QT!=='undefined'&&QT)||document.getElementById('arr'))return;
+   const t=e.target,tag=t&&t.tagName,inModal=!!(t&&t.closest&&t.closest('#modal'));
+   const btns=[...md.querySelectorAll('button')].filter(b=>!b.disabled&&b.offsetParent!==null);
+   const act=b=>(b.getAttribute('onclick')||'').replace(/\s+/g,'');
+   if(e.key==='Escape'){
+    const c=btns.find(b=>!b.classList.contains('pri')&&/^(closeModal\(\);?|__\w+\.open\(\);?|closeModal\(\);__\w+\.open\(\);?)$/.test(act(b)))||(btns.length===1&&/^closeModal\(\);?$/.test(act(btns[0]))?btns[0]:null);
+    if(c){e.preventDefault();c.click()}
+    return}
+   if(e.repeat)return;
+   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable))return;
+   if((tag==='BUTTON'||tag==='A')&&inModal)return;
+   const pri=btns.filter(b=>b.classList.contains('pri'));
+   if(pri.length!==1)return;
+   if(/Sprzedaj|Zwolnij|Rozwi[ąa]ż|Usuń|Nowa gra|Reset/i.test(pri[0].textContent))return;
+   e.preventDefault();pri[0].click()
+  }catch(x){}});
+
+ /* --- układ mapy po zmianie rozmiaru okna: --hh wg faktycznej wysokości paska, ponowne ułożenie mapy przy zmianie układu --- */
+ const hdrEl=()=>document.querySelector('#game>header');
+ function syncHH(){const h=hdrEl(),g=document.getElementById('game');if(!h||!g||g.style.display!=='block')return;const b=Math.round(h.getBoundingClientRect().bottom);if(b>0)document.documentElement.style.setProperty('--hh',b+'px')}
+ let wasSheet=matchMedia('(max-width:820px)').matches,rt=0;
+ addEventListener('resize',()=>{syncHH();clearTimeout(rt);rt=setTimeout(()=>{syncHH();const s=matchMedia('(max-width:820px)').matches;if(s!==wasSheet){wasSheet=s;try{if(window.__VM!=='classic'&&window.mapHome&&!view)mapHome()}catch(e){}}},200)});
+ try{if(window.ResizeObserver){const h=hdrEl();if(h)new ResizeObserver(syncHH).observe(h)}}catch(e){}
+
+ /* --- dymki emoji znikają, gdy otwiera się panel --- */
+ try{const g=document.getElementById('game');if(g)new MutationObserver(()=>{if(g.classList.contains('pop'))document.querySelectorAll('.em50').forEach(e=>e.remove())}).observe(g,{attributes:true,attributeFilter:['class']})}catch(e){}
+
+ /* --- widok klasyczny i panele: animacja wejścia kart tylko przy zmianie widoku, nie przy każdym odświeżeniu (migotanie) --- */
+ try{const st=document.createElement('style');st.textContent='#main:not(.v58in) .card,#panel:not(.v58in) .card{animation:none!important}';document.head.appendChild(st)}catch(e){}
+ let lastKey='';
+ const _r58=render;
+ render=function(){
+  try{const key=(window.__VM||'')+'|'+(typeof view!=='undefined'?view:'');
+   if(key!==lastKey){lastKey=key;['main','panel'].forEach(id=>{const el=document.getElementById(id);if(el){el.classList.add('v58in');clearTimeout(el._v58);el._v58=setTimeout(()=>el.classList.remove('v58in'),500)}})}}catch(e){}
+  return _r58.apply(this,arguments)};
+})();
+
+/* ===== v58: tłumaczenia nowych tekstów (dla trybu angielskiego) ===== */
+window.__EN_EXTRA=Object.assign(window.__EN_EXTRA||{},{
+ "Jedź":"Drive","Szacowany czas okrążenia:":"Estimated lap time:",
+ "🗺️ Widok: mapa 2D (zmień na klasyczny)":"🗺️ View: 2D map (switch to classic)","📑 Widok: klasyczny (zmień na mapę 2D)":"📑 View: classic (switch to 2D map)",
+ "🏁 Potwierdzenie startu":"🏁 Start confirmation","🏁 Potwierdzenie zapisu":"🏁 Sign-up confirmation","🎓 Potwierdzenie szkolenia":"🎓 Training confirmation","⭐ Potwierdzenie awansu":"⭐ Promotion confirmation","👷 Potwierdzenie zatrudnienia":"👷 Hiring confirmation","⚡ Potwierdzenie przyspieszenia":"⚡ Speed-up confirmation","🎛 Potwierdzenie strojenia":"🎛 Tuning confirmation","🎨 Potwierdzenie malowania":"🎨 Paint job confirmation","🏆 Potwierdzenie inwestycji":"🏆 Investment confirmation","✅ Potwierdzenie decyzji":"✅ Decision confirmation","🔧 Potwierdzenie zlecenia":"🔧 Order confirmation",
+ "Startuję":"Start","Zapisuję się":"Sign me up","Awansuję":"Promote","Zatrudniam":"Hire","Przyspieszam":"Speed up","Stroję":"Tune","Maluję":"Paint","Potwierdzam":"Confirm","Zlecam":"Order","Po opłacie":"After paying",
+ "Do kupienia:":"For sale:","modeli. Auto startowe nie jest na sprzedaż, więc razem z nim kolekcja w Muzeum liczy":"models. The starter car is not for sale, so with it the Museum collection counts",
+ "bez dopłaty":"no surcharge","do rozstrzygnięcia":"to resolve","czeka na start":"waiting to start",
+ "Najwyższa reputacja":"Highest reputation","Koszty dzienne warsztatu":"Workshop daily costs","Było → będzie":"Was → will be",
+ "Hamownię":"Dyno","Lakiernię":"Paint shop","Hurtownię części":"Parts wholesaler","Poczekalnię z kawą":"Coffee waiting room","Strefę VIP":"VIP lounge","Nową posadzkę":"New floor",
+ "obniżyłby moc o":"would lower power by","KM i niczego nie poprawi":"hp and would not improve anything","🚫 Obniża osiągi":"🚫 Lowers performance",
+ "⏳ Poczekaj, aż skończy się montaż – strojenie dotyczy gotowego sprzętu":"⏳ Wait until the installation is finished – tuning applies to finished hardware","⏳ Poczekaj, aż skończy się montaż":"⏳ Wait until the installation is finished",
+ "🚫 Strojenie nic by nie dało:":"🚫 Tuning would achieve nothing:","paliwo ogranicza moc o około":"fuel limits power by about","– najpierw dołóż mocniejsze wtryski i pompę":"– first add stronger injectors and a pump","brakuje wyższego stage mapy ECU":"a higher ECU map stage is missing","zamontowane części nie zyskują na strojeniu":"the installed parts gain nothing from tuning",
+ "Zysk: około":"Gain: about","Moc bez zmian":"Power unchanged","ale ryzyko awarii spadnie z":"but the failure risk will drop from","ryzyko awarii spadnie z":"the failure risk will drop from","⚠ Sprzęt się zmienił – spróbuj ponownie":"⚠ Hardware changed – try again","bez zysku":"no gain"
+});
 
 </script>
 <script>
